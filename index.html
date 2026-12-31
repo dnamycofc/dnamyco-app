@@ -30,16 +30,31 @@ function marcar(ms){const u=ms.at(-1);if(u)try{localStorage.setItem('lido',u.cre
 function rolar(){const e=$('msgs');if(e)e.scrollTop=e.scrollHeight}
 async function chatSec(nome){
  const ms=await msgs();marcar(ms);setTimeout(rolar,50);
- return `<div class="c"><h3>Chat do time</h3><div id="msgs" style="max-height:50vh;overflow:auto">${bolhas(ms)}</div>${field('txt','Mensagem')}<button data-n="${esc(nome)}" onclick="enviarMsg(this.dataset.n)">Enviar</button>${'Notification' in window?'<button class="s" onclick="Notification.requestPermission()">🔔 Ativar avisos</button>':''}</div>`}
+ return `<div class="c"><h3>Chat do time</h3><div id="msgs" style="max-height:50vh;overflow:auto">${bolhas(ms)}</div>${field('txt','Mensagem')}<button data-n="${esc(nome)}" onclick="enviarMsg(this.dataset.n)">Enviar</button><button class="s" onclick="alternarAvisos(this)">${avisos()?'🔔 Avisos ligados':'🔕 Ativar avisos'}</button></div>`}
 window.enviarMsg=n=>run(async()=>{const t=v('txt');if(!t)return;$('txt').value='';ok(await db.from('chat_messages').insert({sender_id:me.id,sender_name:n,message:t}));await vigiar()});
+const avisos=()=>{try{return localStorage.getItem('avisos')==='1'}catch(e){return false}};
+let audio;
+const ligarSom=()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}};
+document.addEventListener('pointerdown',()=>{if(avisos())ligarSom()});
+function avisar(m){
+ try{const t=audio.currentTime;[880,1175].forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.value=.25;o.connect(g);g.connect(audio.destination);o.start(t+i*.18);o.stop(t+i*.18+.15)})}catch(e){}
+ try{navigator.vibrate([200,100,200])}catch(e){}
+ const d=document.createElement('div');d.textContent='💬 '+(m.sender_name||'Time')+': '+m.message.slice(0,80);
+ d.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:9;background:#024793;color:#fff;padding:14px;border-radius:14px;box-shadow:0 8px 24px #0006;font-weight:600';
+ d.onclick=()=>{d.remove();location.hash='chat'};document.body.append(d);setTimeout(()=>d.remove(),6000);
+ try{if(document.hidden&&Notification.permission==='granted')new Notification('D’NAMYCO FC',{body:m.message})}catch(e){}}
+window.alternarAvisos=b=>{const on=!avisos();try{localStorage.setItem('avisos',on?'1':'0')}catch(e){}
+ b.textContent=on?'🔔 Avisos ligados':'🔕 Ativar avisos';
+ if(on){ligarSom();try{Notification.requestPermission()}catch(e){}avisar({sender_name:'D’NAMYCO',message:'Avisos ligados. É assim que você será avisado.'})}};
 async function vigiar(){
  if(!me)return;
  try{const ms=await msgs(),u=ms.at(-1);
+ const o=ms.filter(m=>m.sender_id!==me.id).at(-1);
+ if(o&&o.created_at>lido()&&o.id!==visto){visto=o.id;if(avisos())avisar(o)}
  if($('msgs')){const e=$('msgs'),h=bolhas(ms);if(e.dataset.u!==u?.id){e.innerHTML=h;e.dataset.u=u?.id;rolar()}marcar(ms);return}
  const novas=ms.filter(m=>m.sender_id!==me.id&&m.created_at>lido()).length;
  const b=document.querySelector('.g button[onclick*="chat"]');
  if(b)b.lastChild.textContent=novas?`Chat 🔴 ${novas}`:'Chat';
- if(novas&&u.id!==visto){visto=u.id;if(window.Notification&&Notification.permission==='granted')try{new Notification('D’NAMYCO FC',{body:u.sender_name+': '+u.message})}catch(e){}}
  }catch(e){}}
 setInterval(vigiar,6000);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='txt')document.querySelector('[data-n]').click()});
