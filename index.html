@@ -64,7 +64,7 @@ async function finSec(){
  const rs=ok(await db.from('finance_records').select('*').gte('due_date',mes+'-01').lt('due_date',fim).order('due_date'));
  lancs=rs;
  const soma=(t,s)=>rs.filter(r=>r.movement_type===t&&r.status===s).reduce((a,r)=>a+Number(r.amount),0);
- return `<div class="c"><h3>Relatório do mês</h3><input type="month" value="${mes}" onchange="mes=this.value||mes;run(start)"><p>Recebido: <b>${money(soma('income','paid'))}</b><br>Despesas pagas: <b>${money(soma('expense','paid'))}</b><br>Saldo do mês: <b>${money(soma('income','paid')-soma('expense','paid'))}</b><br>A receber: ${money(soma('income','pending'))}<br>A pagar: ${money(soma('expense','pending'))}</p></div>
+ return `<div class="c"><h3>Relatório do mês</h3><input type="month" value="${mes}" onchange="mes=this.value||mes;run(start)"><p>Recebido: <b>${money(soma('income','paid'))}</b><br>Despesas pagas: <b>${money(soma('expense','paid'))}</b><br>Saldo do mês: <b>${money(soma('income','paid')-soma('expense','paid'))}</b><br>A receber: ${money(soma('income','pending'))}<br>A pagar: ${money(soma('expense','pending'))}</p><button onclick="exportar()">📄 Exportar relatório</button></div>
  <div class="c"><h3>Novo lançamento</h3>${sel('ft','Tipo',[['income','Entrada'],['expense','Despesa']])}${sel('fc','Categoria',[['Mensalidade','Mensalidade'],['Patrocínio','Patrocínio'],['Arbitragem','Arbitragem'],['Quadra','Quadra'],['Uniforme','Uniforme'],['Outros','Outros']])}${field('fd','Descrição')}${field('fn','Nome (quem paga ou recebe)')}${field('fv','Valor (R$)')}${field('fdt','Data','date')}${sel('fs','Situação',[['paid','Pago'],['pending','Pendente']])}<button onclick="lancar()">Salvar</button></div>`
  +rs.map((r,i)=>`<div class="c"><b>${r.movement_type==='income'?'➕':'➖'} ${money(r.amount)}</b> · ${esc(r.category)}<br>${esc(r.description)} ${esc(r.member_name)}<br>${br(r.due_date)} · ${{paid:'pago',pending:'pendente',cancelled:'cancelado'}[r.status]||''}${r.status==='pending'?`<br><button onclick="pagar('${r.id}')">Marcar pago</button>`:''}<br>${botoes('F',i,r.id)}</div>`).join('')}
 window.lancar=()=>run(async()=>{const t=v('fv'),amount=Number(t.includes(',')?t.replace(/\./g,'').replace(',','.'):t),d=v('fdt');
@@ -157,6 +157,20 @@ window.gerarSenha=(b,id)=>run(async()=>{
  let t=(b.dataset.t||'').replace(/\D/g,'');if(t.length===10||t.length===11)t='55'+t;
  const msg=encodeURIComponent('D’NAMYCO FC: sua senha provisória é '+s+' . Entre no app e toque em Trocar senha.');
  b.insertAdjacentHTML('afterend',`<p>Senha provisória: <b>${s}</b><br><a href="https://wa.me/${t}?text=${msg}" target="_blank">Enviar pelo WhatsApp</a></p>`)});
+const feitosLista=async()=>ok(await db.from('matches').select('*').eq('status','realizado').order('match_date',{ascending:false}));
+const resultado=m=>`<b>D’NAMYCO ${m.home_score} x ${m.away_score} ${esc(m.opponent)}</b><br>${esc(m.match_type)} · ${br(m.match_date)}`;
+const placar=m=>`<div style="display:flex;gap:8px"><label>D’NAMYCO<input id="ph${m.id}" type="number" min="0" max="99" value="${m.home_score??''}"></label><label>Adversário<input id="pa${m.id}" type="number" min="0" max="99" value="${m.away_score??''}"></label></div><button class="s" onclick="salvarPlacar('${m.id}')">Salvar placar</button>`;
+window.salvarPlacar=id=>run(async()=>{const a=v('ph'+id),b=v('pa'+id);if(a===''||b===''||!(a>=0&&a<=99&&b>=0&&b<=99))throw Error('preencha os dois placares, de 0 a 99');
+ ok(await db.from('matches').update({home_score:Number(a),away_score:Number(b),status:'realizado'}).eq('id',id));await start();say('Placar salvo.')});
+const chaveRel=()=>'rel'+new Date().toLocaleDateString('sv').slice(0,7);
+const relatorioPendente=()=>{try{return new Date().getDate()>=15&&!localStorage.getItem(chaveRel())}catch(e){return false}};
+window.exportar=()=>{const cel=t=>{t=String(t??'');if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"'};
+ const num=n=>Number(n).toFixed(2).replace('.',',');const soma=(t,s)=>lancs.filter(r=>r.movement_type===t&&r.status===s).reduce((a,r)=>a+Number(r.amount),0);
+ const l=[['Relatório D’NAMYCO FC',mes.split('-').reverse().join('/')],[],['Data','Tipo','Categoria','Descrição','Nome','Valor (R$)','Situação'],
+ ...lancs.map(r=>[br(r.due_date),r.movement_type==='income'?'Entrada':'Despesa',r.category,r.description,r.member_name,num(r.amount),{paid:'Pago',pending:'Pendente',cancelled:'Cancelado'}[r.status]]),
+ [],['Recebido',num(soma('income','paid'))],['Despesas pagas',num(soma('expense','paid'))],['Saldo do mês',num(soma('income','paid')-soma('expense','paid'))],['A receber',num(soma('income','pending'))],['A pagar',num(soma('expense','pending'))]];
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+l.map(x=>x.map(cel).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download=`relatorio-dnamyco-${mes}.csv`;document.body.append(a);a.click();a.remove();
+ try{localStorage.setItem(chaveRel(),'1')}catch(e){}};
 window.sairApp=()=>run(async()=>{await db.auth.signOut();history.replaceState(null,'',location.pathname+location.search);await start()});
 window.onhashchange=()=>run(start);
 async function run(f){say('');try{await f()}catch(e){say('Não deu certo: '+e.message)}}
@@ -203,7 +217,7 @@ const card=m=>`<b>D’NAMYCO x ${esc(m.opponent)}</b><br>${esc(m.match_type)} ·
 const lista=async()=>ok(await db.from('matches').select('*').eq('status','agendado').order('match_date'));
 async function jogos(a){
  const [ms,at]=[await lista(),ok(await db.from('attendance').select('match_id,response').eq('athlete_id',a.id))];
- const s1=`<h3>Próximos jogos</h3>`+(ms.map(m=>{const r=at.find(x=>x.match_id===m.id)?.response;return `<div class="c">${card(m)}<p>Sua resposta: <b>${r||'pendente'}</b></p><button onclick="resp('${m.id}','${a.id}','confirmado')">Vou</button><button class="s" onclick="resp('${m.id}','${a.id}','ausente')">Não vou</button></div>`}).join('')||'<div class="c">Nenhum jogo marcado.</div>');
+ const s1=`<h3>Próximos jogos</h3>`+(ms.map(m=>{const r=at.find(x=>x.match_id===m.id)?.response;return `<div class="c">${card(m)}<p>Sua resposta: <b>${r||'pendente'}</b></p><button onclick="resp('${m.id}','${a.id}','confirmado')">Vou</button><button class="s" onclick="resp('${m.id}','${a.id}','ausente')">Não vou</button></div>`}).join('')||'<div class="c">Nenhum jogo marcado.</div>')+((f=>f.length?'<h3>Resultados</h3>'+f.map(m=>`<div class="c">${resultado(m)}</div>`).join(''):'')(await feitosLista()));
  const s2=`<div class="c"><h3>${esc(a.full_name)}</h3><p>Nascimento: ${br(a.birth_date)}<br>Telefone: ${esc(a.phone)}<br>Posição: ${esc(a.position)}<br>Camisa: ${esc(a.shirt_number)}</p></div>`;
  const faltam=ms.filter(m=>!at.some(x=>x.match_id===m.id&&x.response!=='pendente')).length;
  tela({chat:['💬','Chat',location.hash==='#chat'?await chatSec(a.full_name):''],jogos:['⚽',faltam?`Jogos 🔴 ${faltam} a confirmar`:'Jogos',s1],ficha:['👤','Minha ficha',s2]})}
@@ -212,16 +226,17 @@ async function admin(){
  const pend=ok(await db.from('athletes').select('*').eq('approval_status','pending'));
  const ms=await lista();
  jogosEd=ms;
+ const feitos=await feitosLista();
  const pres=ok(await db.from('attendance').select('match_id,response,athletes(full_name)'));
  const s1=`<h3>Aguardando aprovação (${pend.length})</h3>`+pend.map(a=>`<div class="c"><b>${esc(a.full_name)}</b><br>Nasc. ${br(a.birth_date)} · ${esc(a.phone)}<br>${esc(a.address)} · ${esc(a.position)}${a.guardian_full_name?`<br>Responsável: ${esc(a.guardian_full_name)} (${esc(a.guardian_relationship)}) ${esc(a.guardian_phone)}`:''}<br>${[['Foto',a.selfie_path],['RG frente',a.rg_front_path],['RG verso',a.rg_back_path]].filter(x=>x[1]).map(x=>`<button class="s" data-p="${esc(x[1])}" onclick="ver(this.dataset.p)">${x[0]}</button>`).join('')}<br><button onclick="decidir('${a.id}','approved')">Aprovar</button><button class="s" onclick="decidir('${a.id}','rejected')">Recusar</button></div>`).join('');
- const s2=`<div class="c"><h3>Novo jogo</h3>${field('adv','Adversário')}${field('tipo','Tipo (Amistoso ou campeonato)')}${field('dt','Data','date')}${field('hr','Horário','time')}${field('loc','Local')}<button onclick="novo()">Salvar jogo</button></div>`+ms.map((m,i)=>`<div class="c">${card(m)}<br>${botoes('J',i,m.id)}</div>`).join('');
+ const s2=`<div class="c"><h3>Novo jogo</h3>${field('adv','Adversário')}${field('tipo','Tipo (Amistoso ou campeonato)')}${field('dt','Data','date')}${field('hr','Horário','time')}${field('loc','Local')}<button onclick="novo()">Salvar jogo</button></div>`+ms.map((m,i)=>`<div class="c">${card(m)}<br>${botoes('J',i,m.id)}${placar(m)}</div>`).join('')+(feitos.length?'<h3>Resultados</h3>'+feitos.map(m=>`<div class="c">${resultado(m)}${placar(m)}</div>`).join(''):'');
  const s3=`<h3>Presenças</h3>`
  +ms.map(m=>`<div class="c">${card(m)}<p>${pres.filter(p=>p.match_id===m.id).map(p=>esc(p.athletes?.full_name)+': '+p.response).join('<br>')||'Sem respostas'}</p></div>`).join('');
  const el=ok(await db.from('athletes').select('*').neq('approval_status','pending').order('full_name'));
  const s4=`<h3>Elenco (${el.filter(a=>a.active&&a.approval_status==='approved').length} ativos)</h3>`+el.map(a=>`<div class="c"><b>${esc(a.full_name)}</b><br>${esc(a.phone)} · ${esc(a.position)}<br>${[['Foto',a.selfie_path],['RG frente',a.rg_front_path],['RG verso',a.rg_back_path]].filter(z=>z[1]).map(z=>`<button class="s" data-p="${esc(z[1])}" onclick="ver(this.dataset.p)">${z[0]}</button>`).join('')||'Sem documentos enviados'}<br>${a.approval_status==='rejected'?'<b>Cadastro recusado</b>':a.active?`<button onclick="ativar('${a.id}',false)">Desativar</button>`:`<b>Desativado</b> <button onclick="ativar('${a.id}',true)">Reativar</button>`}<button class="s" data-t="${esc(a.phone)}" onclick="gerarSenha(this,'${a.id}')">Nova senha</button><button style="background:#b00020" data-n="${esc(a.full_name)}" onclick="excluir(this,'${a.id}')">Excluir</button></div>`).join('');
  const k=location.hash.slice(1);
  const lembrete='https://wa.me/?text='+encodeURIComponent('D’NAMYCO FC: confirme sua presença no próximo jogo pelo app: '+location.href.split('#')[0]);
- tela({elenco:['👥','Elenco',s4],fin:['💰','Financeiro',k==='fin'?await finSec():''],chat:['💬','Chat',k==='chat'?await chatSec('Diretoria'):''],arte:['🎨','Artes',arteSec(ms)],aprovar:['✅','Aprovações',s1],novo:['➕','Novo jogo',s2],presencas:['📋','Presenças',`<div class="c"><a href="${lembrete}">📣 Enviar lembrete no WhatsApp</a></div>`+s3]})}
+ tela({elenco:['👥','Elenco',s4],fin:['💰',relatorioPendente()?'Financeiro 🔴 relatório':'Financeiro',k==='fin'?await finSec():''],chat:['💬','Chat',k==='chat'?await chatSec('Diretoria'):''],arte:['🎨','Artes',arteSec(ms)],aprovar:['✅','Aprovações',s1],novo:['➕','Novo jogo',s2],presencas:['📋','Presenças',`<div class="c"><a href="${lembrete}">📣 Enviar lembrete no WhatsApp</a></div>`+s3]})}
 window.ver=p=>run(async()=>{const d=ok(await db.storage.from('athlete-documents').createSignedUrl(p,60));location.assign(d.signedUrl)});
 window.decidir=(id,s)=>run(async()=>{const why=s==='rejected'?'Fale com a diretoria.':null;ok(await db.from('athletes').update({approval_status:s,rejection_reason:why,reviewed_at:new Date().toISOString(),reviewed_by:me.id}).eq('id',id));await admin()});
 window.novo=()=>run(async()=>{if(!v('adv')||!v('dt'))throw Error('informe adversário e data');const jogo={opponent:v('adv'),match_type:v('tipo')||'Amistoso',match_date:v('dt'),match_time:v('hr')||null,venue:v('loc')};
