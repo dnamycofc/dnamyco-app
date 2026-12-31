@@ -37,7 +37,8 @@ let audio;
 const ligarSom=()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}};
 document.addEventListener('pointerdown',()=>{if(avisos())ligarSom()});
 function avisar(m){
- try{const t=audio.currentTime;[880,1175].forEach((f,i)=>{const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;g.gain.value=.25;o.connect(g);g.connect(audio.destination);o.start(t+i*.18);o.stop(t+i*.18+.15)})}catch(e){}
+ try{const t=audio.currentTime;[[0,.22],[.32,.55]].forEach(([ini,dur])=>{const o=audio.createOscillator(),l=audio.createOscillator(),lg=audio.createGain(),g=audio.createGain();o.frequency.value=2350;l.frequency.value=34;lg.gain.value=170;l.connect(lg);lg.connect(o.frequency);g.gain.setValueAtTime(0,t+ini);g.gain.linearRampToValueAtTime(.3,t+ini+.02);g.gain.setValueAtTime(.3,t+ini+dur-.04);g.gain.linearRampToValueAtTime(0,t+ini+dur);o.connect(g);g.connect(audio.destination);o.start(t+ini);l.start(t+ini);o.stop(t+ini+dur);l.stop(t+ini+dur)})}catch(e){}
+ if(avisos())setTimeout(()=>{try{const f=new SpeechSynthesisUtterance('Chegou mensagem no Dinâmico Futebol Clube!');f.lang='pt-BR';f.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(f)}catch(e){}},1000);
  try{navigator.vibrate([200,100,200])}catch(e){}
  const d=document.createElement('div');d.textContent='💬 '+(m.sender_name||'Time')+': '+m.message.slice(0,80);
  d.style.cssText='position:fixed;left:12px;right:12px;top:12px;z-index:9;background:#024793;color:#fff;padding:14px;border-radius:14px;box-shadow:0 8px 24px #0006;font-weight:600';
