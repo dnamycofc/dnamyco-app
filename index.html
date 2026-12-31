@@ -30,7 +30,7 @@ function marcar(ms){const u=ms.at(-1);if(u)try{localStorage.setItem('lido',u.cre
 function rolar(){const e=$('msgs');if(e)e.scrollTop=e.scrollHeight}
 async function chatSec(nome){
  const ms=await msgs();marcar(ms);setTimeout(rolar,50);
- return `<div class="c"><h3>Chat do time</h3><div id="msgs" style="max-height:50vh;overflow:auto">${bolhas(ms)}</div>${field('txt','Mensagem')}<button data-n="${esc(nome)}" onclick="enviarMsg(this.dataset.n)">Enviar</button><button class="s" onclick="alternarAvisos(this)">${avisos()?'🔔 Avisos ligados':'🔕 Ativar avisos'}</button></div>`}
+ return (await mvpCard())+`<div class="c"><h3>Chat do time</h3><div id="msgs" style="max-height:50vh;overflow:auto">${bolhas(ms)}</div>${field('txt','Mensagem')}<button data-n="${esc(nome)}" onclick="enviarMsg(this.dataset.n)">Enviar</button><button class="s" onclick="alternarAvisos(this)">${avisos()?'🔔 Avisos ligados':'🔕 Ativar avisos'}</button></div>`}
 window.enviarMsg=n=>run(async()=>{const t=v('txt');if(!t)return;$('txt').value='';ok(await db.from('chat_messages').insert({sender_id:me.id,sender_name:n,message:t}));await vigiar()});
 const avisos=()=>{try{return localStorage.getItem('avisos')==='1'}catch(e){return false}};
 let audio;
@@ -210,6 +210,90 @@ window.novoSocio=()=>run(async()=>{if(v('sn').length<2)throw Error('digite o nom
 window.pagouSocio=(b,i)=>run(async()=>{b.disabled=true;const s=socios[i];ok(await db.from('finance_records').insert({movement_type:'income',category:'Mensalidade',description:'Mensalidade '+mes.split('-').reverse().join('/'),member_name:s.full_name,finance_member_id:s.id,amount:valorDe(s),reference_month:mes+'-01',due_date:mes+'-10',paid_at:new Date().toISOString(),status:'paid',payment_method:'pix',created_by:me.id}));await start()});
 window.removerSocio=(b,id)=>run(async()=>{if(!b.dataset.sim){b.dataset.sim=1;b.textContent='Toque de novo para remover';setTimeout(()=>{delete b.dataset.sim;b.textContent='Remover'},6000);return}ok(await db.from('finance_members').update({active:false}).eq('id',id));await start()});
 window.postarPix=b=>run(async()=>{b.disabled=true;ok(await db.from('chat_messages').insert({sender_id:me.id,message:textoPix(Number(cfg.director_monthly_amount??50))}));b.textContent='Postado no chat ✔'});
+let mvp=null,feitosArte=[],elencoArte=[];
+async function mvpCard(){
+ mvp=ok(await db.rpc('mvp_painel'));if(!mvp||!mvp.jogo)return '';
+ const c=mvp.candidatos||[],tot=c.reduce((a,x)=>a+x.votos,0),top=Math.max(0,...c.map(x=>x.votos));
+ const placarV=(mvp.meu||!mvp.aberta)?c.filter(x=>x.votos).sort((a,b)=>b.votos-a.votos).map(x=>`${x.votos===top?'⭐ ':''}${esc(x.nome)}: <b>${x.votos}</b>`).join('<br>')||'Sem votos.':'Vote para ver a parcial.';
+ return `<div class="c"><h3>⭐ Melhor da partida</h3><p>x ${esc(mvp.jogo.opponent)} · ${br(mvp.jogo.match_date)} · ${mvp.aberta?'votação aberta':'encerrada'}</p>${mvp.aberta?sel('mvpv','Seu voto',c.filter(x=>!x.eu).map(x=>[x.id,esc(x.nome)]))+'<button onclick="votar()">Votar</button>':''}<p>${placarV}</p><small>${tot} voto(s)</small></div>`}
+window.votar=()=>run(async()=>{if(!v('mvpv'))throw Error('escolha um atleta');ok(await db.rpc('mvp_votar',{p_match:mvp.jogo.id,p_athlete:v('mvpv')}));await start();say('Voto registrado.')});
+function extraArtes(elenco,feitos,ms){feitosArte=feitos;elencoArte=elenco.filter(a=>a.active&&a.approval_status==='approved');
+ const foto=(id,t)=>field(id,t+' (com autorização; se for menor, do responsável)','file');
+ return `<div class="c"><h3>🥇 Arte do resultado</h3>${feitos.length?sel('resj','Jogo',feitos.slice(0,6).map((m,i)=>[i,m.home_score+' x '+m.away_score+' '+esc(m.opponent)]))+foto('resf','Foto do jogo ou atleta, opcional')+field('resa','Escudo do adversário, opcional','file')+'<button onclick="arteResultado()">Gerar arte</button>':'<p>Salve o placar de um jogo primeiro.</p>'}</div>
+ <div class="c"><h3>⭐ Arte do melhor da partida</h3>${sel('mvpa','Atleta',[['','Mais votado do último jogo'],...elencoArte.map(a=>[a.id,esc(a.full_name)])])}${foto('mvpf','Foto do atleta')}<button onclick="arteMelhor()">Gerar arte</button></div>
+ <div class="c"><h3>📋 Arte da escalação</h3>${sel('escj','Jogo',ms.map((m,i)=>[i,'x '+esc(m.opponent)+' · '+br(m.match_date)]))}<p>Marque os atletas:</p>${elencoArte.map(a=>`<label><input type="checkbox" class="esc" value="${esc(a.full_name)}"> ${esc(a.full_name)}</label>`).join('')}<label>Outros nomes (um por linha)<textarea id="escx" rows="3" style="box-sizing:border-box;width:100%;font-size:16px"></textarea></label>${foto('escf','Foto de destaque, opcional')}<button onclick="arteEscalacao()">Gerar escalação</button></div>
+ <div class="c"><h3>🎉 Aniversariantes</h3>${sel('anim','Mês',MESES.map((n,i)=>[i+1,n]).sort((a,b)=>(a[0]-new Date().getMonth()+11)%12-(b[0]-new Date().getMonth()+11)%12))}${foto('anif','Foto do aniversariante, opcional')}<button onclick="arteNiver()">Gerar arte</button></div><div id="arte2"></div>`}
+const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const foto2=async id=>$(id)&&$(id).files[0]?arq($(id).files[0]):null;
+async function tela2(){
+ try{await Promise.all(['100px Anton','700 40px Oswald','100px "Kaushan Script"'].map(f=>document.fonts.load(f)))}catch(e){}
+ const logo=await carrega(document.querySelector('header img').src),bg=await carrega(CROWD),rino=await carrega(RINO);
+ const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
+ const grad=(y0,y1,st)=>{const g=x.createLinearGradient(0,y0,0,y1);st.forEach(([p,k])=>g.addColorStop(p,k));return g};
+ const forma=(cor,p,brilho,linha)=>{x.save();x.beginPath();p.forEach(([a,b],k)=>k?x.lineTo(a,b):x.moveTo(a,b));x.closePath();if(brilho){x.shadowColor=brilho;x.shadowBlur=35}x.fillStyle=cor;x.fill();x.shadowBlur=0;if(linha){x.strokeStyle=linha;x.lineWidth=4;x.stroke()}x.restore()};
+ const txt=(t,px,py,s,cor='#fff',w=960,f='Anton',al='center')=>{x.save();x.textAlign=al;x.fillStyle=cor;x.shadowColor='#000c';x.shadowBlur=14;x.shadowOffsetY=4;x.font=(f==='Oswald'?'700 ':'')+s+'px "'+f+'", Impact, sans-serif';x.fillText(t,px,py,w);x.restore()};
+ const metal=(t,px,py,s,w=960,brilho='#1d7cff')=>{x.save();x.translate(px,py);x.transform(1,0,-.14,1,0,0);x.textAlign='center';x.font=s+'px Anton, Impact, sans-serif';x.shadowColor=brilho;x.shadowBlur=40;x.lineJoin='round';x.lineWidth=s*.07;x.strokeStyle='#04123a';x.strokeText(t,0,0,w);x.shadowBlur=0;x.fillStyle=grad(-s*.85,0,[[0,'#fff'],[.5,'#fff'],[.55,'#a9bbd6'],[1,'#f4f8ff']]);x.fillText(t,0,0,w);x.restore()};
+ const luz=(cx,cy,r,cor)=>{const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,cor);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,1080,1350)};
+ const caixa=(im,cx,cy,t)=>{const s=Math.min(t/im.width,t/im.height);x.save();x.shadowColor='#2b8cffdd';x.shadowBlur=40;x.drawImage(im,cx-im.width*s/2,cy-im.height*s/2,im.width*s,im.height*s);x.restore()};
+ const rival=(nome,im,cx,cy,t)=>{if(im)return caixa(im,cx,cy,t);const r=t/2;forma(grad(cy-r,cy+r,[[0,'#163f91'],[1,'#030b24']]),[[cx-r*.82,cy-r*.9],[cx,cy-r],[cx+r*.82,cy-r*.9],[cx+r*.75,cy+r*.35],[cx,cy+r],[cx-r*.75,cy+r*.35]],'#e3132c','#dfe8f7');metal(nome.split(/\s+/).map(q=>q[0]).join('').slice(0,3).toUpperCase(),cx,cy+t*.14,t*.38,t*.7,'#000')};
+ x.filter='blur(4px) saturate(1.35)';x.drawImage(bg,-108,-430,1296,bg.height*1296/bg.width);x.filter='none';
+ x.fillStyle=grad(0,1350,[[0,'rgba(1,8,32,.86)'],[.4,'rgba(6,40,112,.62)'],[.75,'rgba(1,8,32,.93)'],[1,'#01040f']]);x.fillRect(0,0,1080,1350);
+ luz(620,500,600,'rgba(35,135,255,.7)');luz(-40,820,460,'rgba(227,19,44,.55)');luz(1120,800,440,'rgba(22,115,230,.65)');
+ x.save();x.globalAlpha=.13;x.strokeStyle='#9cc8ff';x.lineWidth=2;for(let k=-1350;k<1080;k+=44){x.beginPath();x.moveTo(k,1350);x.lineTo(k+620,0);x.stroke()}x.restore();
+ x.save();x.translate(540,600);x.transform(1,0,-.18,1,0,0);x.textAlign='center';x.font='330px Anton';x.globalAlpha=.13;x.fillStyle='#cfe0ff';x.fillText('D’NAMYCO',0,0,1200);x.globalAlpha=.22;x.lineWidth=3;x.strokeStyle='#fff';x.strokeText('D’NAMYCO',0,285,1200);x.restore();
+ forma('#e3132c',[[0,720],[104,600],[134,600],[0,775]],'#e3132c');forma('#1673e6',[[1080,520],[976,665],[946,665],[1080,480]],'#1673e6');
+ forma('#e3132c',[[0,800],[62,728],[76,728],[0,830]]);forma('#4da3ff',[[1080,720],[1018,806],[1004,806],[1080,690]]);
+ const heroi=(img,cx,y,w,h)=>{const t=document.createElement('canvas');t.width=w;t.height=h;const z=t.getContext('2d'),m=!img;
+  const im=img||rino,[sx,sy,sw,sh]=m?[395,245,412,390]:[0,0,im.width,im.height];
+  let s=Math.min(w/sw,h/sh),dy=h-sh*s;z.drawImage(im,sx,sy,sw,sh,(w-sw*s)/2,dy,sw*s,sh*s);
+  const semFundo=!m&&z.getImageData(Math.max(0,(w-sw*s)/2+2),dy+2,1,1).data[3]<30;
+  if(!m&&!semFundo){s=Math.max(w/sw,h/sh);dy=0;z.clearRect(0,0,w,h);z.drawImage(im,(w-sw*s)/2,0,sw*s,sh*s)}
+  z.globalCompositeOperation='destination-in';let g;
+  if(!semFundo){g=z.createLinearGradient(Math.max(0,(w-sw*s)/2),0,Math.min(w,(w+sw*s)/2),0);[[0,0],[.2,1],[.8,1],[1,0]].forEach(([p,a])=>g.addColorStop(p,`rgba(0,0,0,${a})`));z.fillStyle=g;z.fillRect(0,0,w,h)}
+  g=z.createLinearGradient(0,dy,0,h);[[0,semFundo?1:0],[.12,1],[.7,1],[1,0]].forEach(([p,a])=>g.addColorStop(p,`rgba(0,0,0,${a})`));z.fillStyle=g;z.fillRect(0,0,w,h);
+  x.save();x.shadowColor='#3f9bff';x.shadowBlur=60;x.drawImage(t,cx-w/2,y);x.shadowColor='#000';x.shadowBlur=30;x.drawImage(t,cx-w/2,y);x.restore()};
+ const faiscas=()=>{for(let k=0;k<130;k++){const px=(k*389)%1080,py=260+(k*211)%800;x.fillStyle=k%3?'rgba(150,205,255,.75)':'rgba(255,195,90,.85)';x.beginPath();x.arc(px,py,1+k%4*.8,0,7);x.fill()}};
+ const topo=(kicker,titulo,s=190)=>{caixa(logo,145,145,205);txt(kicker,670,78,38,'#9ecbff',700,'Oswald');metal(titulo,665,78+s*.95,s,740)};
+ const assinatura=(t,px,py,s,cor='#ff2b45')=>{x.save();x.translate(px,py);x.rotate(-.09);txt(t,0,0,s,cor,620,'Kaushan Script');x.restore()};
+ const rodape=()=>{forma('rgba(2,8,28,.96)',[[0,1180],[1080,1180],[1080,1350],[0,1350]]);forma('#1673e6',[[0,1180],[1080,1180],[1080,1184],[0,1184]],'#1673e6');txt('PATROCINADORES OFICIAIS D’NAMYCO FC',540,1208,22,'#cfe0ff',960,'Oswald');x.drawImage(rino,12,973,1230,182,82,1214,916,135)};
+ return{c,x,logo,grad,forma,txt,metal,luz,caixa,rival,heroi,faiscas,topo,assinatura,rodape}}
+function mostrarArte(c,nome){const u=c.toDataURL('image/jpeg',.93),el=$('arte2');el.innerHTML=`<div class="c"><img src="${u}" style="width:100%"><a href="${u}" download="${nome}.jpg">Baixar arte</a></div>`;
+ const bin=atob(u.split(',')[1]),arqv=new File([Uint8Array.from(bin,q=>q.charCodeAt(0))],nome+'.jpg',{type:'image/jpeg'});
+ if(navigator.canShare&&navigator.canShare({files:[arqv]})){const b=document.createElement('button');b.textContent='Compartilhar no WhatsApp';b.onclick=()=>navigator.share({files:[arqv]}).catch(()=>{});el.firstChild.append(b)}el.scrollIntoView()}
+window.arteResultado=()=>run(async()=>{const m=feitosArte[+v('resj')],foto=await foto2('resf'),adv=await foto2('resa'),t=await tela2(),{c,forma,grad,txt,metal,caixa,rival,logo}=t,a=m.home_score,b=m.away_score,nome=m.opponent.toUpperCase();
+ t.heroi(foto,540,295,940,625);t.faiscas();t.topo(m.match_type.toUpperCase(),'FIM DE JOGO',170);
+ forma(grad(820,1060,[[0,'rgba(1,4,15,0)'],[.5,'rgba(1,4,15,.9)'],[1,'rgba(1,4,15,.9)']]),[[0,760],[1080,760],[1080,1192],[0,1192]]);
+ forma(grad(870,1045,[[0,'#ffffff'],[1,'#cdd9ee']]),[[330,860],[790,860],[750,1045],[290,1045]],'#4da3ff');txt(String(a),420,1015,170,'#06153a',150);txt('x',540,995,80,'#e3132c');txt(String(b),660,1015,170,'#06153a',150);
+ caixa(logo,155,940,215);rival(m.opponent,adv,925,940,215);metal('D’NAMYCO',170,1100,52,300);metal(nome,910,1100,52,300);
+ t.assinatura(a>b?'Vitória!':a<b?'Seguimos juntos!':'Tudo igual!',540,835,a<b?70:104,a>b?'#4ee08a':'#fff');
+ txt(br(m.match_date)+(m.venue?'  •  '+m.venue.toUpperCase():''),540,1165,30,'#9ecbff',900,'Oswald');t.rodape();mostrarArte(c,'resultado-dnamyco')});
+window.arteMelhor=()=>run(async()=>{const d=ok(await db.rpc('mvp_painel'));if(!d||!d.jogo)throw Error('salve o placar de um jogo primeiro');
+ let id=v('mvpa');const cand=d.candidatos||[];
+ if(!id){const top=Math.max(0,...cand.map(a=>a.votos)),g=cand.filter(a=>a.votos===top&&top>0);if(!g.length)throw Error('ainda não há votos; escolha o atleta na lista');if(g.length>1)throw Error('empate entre '+g.map(a=>a.nome).join(' e ')+'; escolha na lista');id=g[0].id}
+ const at=cand.find(a=>a.id===id)||elencoArte.find(a=>a.id===id)||{},n=(at.nome||at.full_name||'').toUpperCase(),foto=await foto2('mvpf');if(!foto)throw Error('escolha a foto do atleta');
+ const t=await tela2(),{c,forma,grad,txt,metal}=t;t.heroi(foto,540,420,1080,720);t.faiscas();t.topo('D’NAMYCO x '+d.jogo.opponent.toUpperCase(),'MELHOR',220);metal('DA PARTIDA',665,385,100,720);
+ forma(grad(860,1192,[[0,'rgba(1,4,15,0)'],[.45,'rgba(1,4,15,.95)'],[1,'#01040f']]),[[0,860],[1080,860],[1080,1192],[0,1192]]);
+ t.assinatura('craque do jogo',540,975,84,'#ffd166');metal(n,540,1095,118,980);
+ forma('#1673e6',[[300,1122],[800,1122],[780,1175],[280,1175]],'#1673e6');txt('★ VOTADO PELO TIME • '+br(d.jogo.match_date),540,1160,31,'#fff',450,'Oswald');t.rodape();mostrarArte(c,'melhor-da-partida')});
+window.arteEscalacao=()=>run(async()=>{const m=arteJogos[+v('escj')];if(!m)throw Error('cadastre um jogo primeiro');
+ const nomes=[...[...document.querySelectorAll('.esc:checked')].map(e=>e.value),...$('escx').value.split('\n').map(s=>s.trim()).filter(Boolean)];
+ if(!nomes.length)throw Error('marque pelo menos um atleta');if(nomes.length>18)throw Error('no máximo 18 nomes na arte');
+ const foto=await foto2('escf'),t=await tela2(),{c,forma,grad,txt,metal}=t;t.heroi(foto,790,330,640,780);t.faiscas();t.topo(m.match_type.toUpperCase()+' • '+br(m.match_date).slice(0,5),'ESCALAÇÃO',170);
+ const passo=Math.min(76,790/nomes.length),alt=passo-7,y0=300;
+ nomes.forEach((n,i)=>{const y=y0+i*passo,d=i%2*0;forma(grad(y,y+alt,[[0,'rgba(12,48,120,.96)'],[1,'rgba(2,10,36,.96)']]),[[45+d,y],[610,y],[596,y+alt],[31+d,y+alt]]);forma('#fff',[[45,y],[120,y],[106,y+alt],[31,y+alt]]);const s=Math.min(42,alt-6);
+  txt(String(i+1).padStart(2,'0'),76,y+alt/2+s*.36,s,'#06153a',60);txt(n.toUpperCase(),140,y+alt/2+s*.36,s,'#fff',440,'Oswald','left');forma('#4da3ff',[[604,y],[610,y],[596,y+alt],[590,y+alt]])});
+ forma('rgba(1,4,15,.92)',[[0,1108],[1080,1108],[1080,1192],[0,1192]]);metal('D’NAMYCO x '+m.opponent.toUpperCase(),540,1165,54,620);txt((m.match_time||'').slice(0,5),130,1162,44,'#9ecbff',180);txt((m.venue||'').toUpperCase(),950,1158,28,'#9ecbff',210,'Oswald');t.rodape();mostrarArte(c,'escalacao-dnamyco')});
+window.arteNiver=()=>run(async()=>{const mm=+v('anim'),l=elencoArte.filter(a=>a.birth_date&&+a.birth_date.slice(5,7)===mm).sort((a,b)=>a.birth_date.slice(8).localeCompare(b.birth_date.slice(8)));
+ if(!l.length)throw Error('nenhum atleta cadastrado faz aniversário nesse mês');
+ const foto=await foto2('anif'),t=await tela2(),{c,x,forma,grad,txt,metal}=t,poucos=l.length<=3,passo=Math.min(104,420/l.length),ini=1180-l.length*passo-(poucos?20:0);
+ t.heroi(foto,540,230,980,Math.max(520,ini-150));t.faiscas();
+ ['#ffd166','#4da3ff','#ff2b45','#fff'].forEach((cor,q)=>{for(let k=q;k<90;k+=4){x.save();x.translate((k*263)%1080,250+(k*97)%560);x.rotate(k);x.fillStyle=cor;x.fillRect(-9,-4,18,8);x.restore()}});
+ t.topo(MESES[mm-1].toUpperCase(),'PARABÉNS',180);metal('ANIVERSARIANTES',665,335,66,720);
+ forma(grad(ini-130,ini,[[0,'rgba(1,4,15,0)'],[1,'rgba(1,4,15,.95)']]),[[0,ini-130],[1080,ini-130],[1080,ini],[0,ini]]);forma('rgba(1,4,15,.95)',[[0,ini],[1080,ini],[1080,1192],[0,1192]]);
+ t.assinatura('felicidades, craque!',540,ini-25,66,'#ffd166');
+ l.forEach((a,i)=>{const y=ini+i*passo,alt=passo-8,s=Math.min(52,alt-12);forma(grad(y,y+alt,[[0,'#10408f'],[1,'#04123a']]),[[90,y],[1010,y],[990,y+alt],[70,y+alt]]);forma('#ffd166',[[90,y],[270,y],[250,y+alt],[70,y+alt]]);
+  txt(a.birth_date.slice(8)+'/'+a.birth_date.slice(5,7),170,y+alt/2+s*.36,s,'#06153a',150);txt(a.full_name.toUpperCase(),630,y+alt/2+s*.36,s,'#fff',680)});
+ t.rodape();mostrarArte(c,'aniversariantes-dnamyco')});
 window.sairApp=()=>run(async()=>{await db.auth.signOut();history.replaceState(null,'',location.pathname+location.search);await start()});
 window.onhashchange=()=>run(start);
 async function run(f){say('');try{await f()}catch(e){say('Não deu certo: '+e.message)}}
@@ -275,7 +359,7 @@ async function admin(){
  const s4=`<h3>Elenco (${el.filter(a=>a.active&&a.approval_status==='approved').length} ativos)</h3>`+el.map(a=>`<div class="c"><b>${esc(a.full_name)}</b><br>${esc(a.phone)} · ${esc(a.position)}<br>${[['Foto',a.selfie_path],['RG frente',a.rg_front_path],['RG verso',a.rg_back_path]].filter(z=>z[1]).map(z=>`<button class="s" data-p="${esc(z[1])}" onclick="ver(this.dataset.p)">${z[0]}</button>`).join('')||'Sem documentos enviados'}<br>${a.approval_status==='rejected'?'<b>Cadastro recusado</b>':a.active?`<button onclick="ativar('${a.id}',false)">Desativar</button>`:`<b>Desativado</b> <button onclick="ativar('${a.id}',true)">Reativar</button>`}<button class="s" data-t="${esc(a.phone)}" onclick="gerarSenha(this,'${a.id}')">Nova senha</button><button style="background:#b00020" data-n="${esc(a.full_name)}" onclick="excluir(this,'${a.id}')">Excluir</button></div>`).join('');
  const k=location.hash.slice(1);
  const lembrete='https://wa.me/?text='+encodeURIComponent('D’NAMYCO FC: confirme sua presença no próximo jogo pelo app: '+location.href.split('#')[0]);
- tela({elenco:['👥','Elenco',s4],mens:['🧾','Mensalidades',k==='mens'?await mensSec():''],fin:['💰',relatorioPendente()?'Financeiro 🔴 relatório':'Financeiro',k==='fin'?await finSec():''],chat:['💬','Chat',k==='chat'?await chatSec('Diretoria'):''],arte:['🎨','Artes',arteSec(ms)],aprovar:['✅','Aprovações',s1],novo:['➕','Novo jogo',s2],presencas:['📋','Presenças',`<div class="c"><a href="${lembrete}">📣 Enviar lembrete no WhatsApp</a></div>`+s3]})}
+ tela({elenco:['👥','Elenco',s4],mens:['🧾','Mensalidades',k==='mens'?await mensSec():''],fin:['💰',relatorioPendente()?'Financeiro 🔴 relatório':'Financeiro',k==='fin'?await finSec():''],chat:['💬','Chat',k==='chat'?await chatSec('Diretoria'):''],arte:['🎨','Artes',arteSec(ms)+extraArtes(el,feitos,ms)],aprovar:['✅','Aprovações',s1],novo:['➕','Novo jogo',s2],presencas:['📋','Presenças',`<div class="c"><a href="${lembrete}">📣 Enviar lembrete no WhatsApp</a></div>`+s3]})}
 window.ver=p=>run(async()=>{const d=ok(await db.storage.from('athlete-documents').createSignedUrl(p,60));location.assign(d.signedUrl)});
 window.decidir=(id,s)=>run(async()=>{const why=s==='rejected'?'Fale com a diretoria.':null;ok(await db.from('athletes').update({approval_status:s,rejection_reason:why,reviewed_at:new Date().toISOString(),reviewed_by:me.id}).eq('id',id));await admin()});
 window.novo=()=>run(async()=>{if(!v('adv')||!v('dt'))throw Error('informe adversário e data');const jogo={opponent:v('adv'),match_type:v('tipo')||'Amistoso',match_date:v('dt'),match_time:v('hr')||null,venue:v('loc')};
