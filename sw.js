@@ -4,12 +4,9 @@ self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data.json(); } catch (x) {}
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(janelas => {
-    // com o app aberto na tela, o próprio app já avisa
-    if (janelas.some(j => j.visibilityState === 'visible' && j.focused)) return;
-    return self.registration.showNotification(d.title || 'D’NAMYCO FC', {
-      body: d.body || 'Chegou mensagem', icon: 'icone-192.png', tag: 'chat', renotify: true, vibrate: [200, 100, 200]
-    });
+  // cada mensagem gera um aviso novo, com o app aberto ou fechado
+  e.waitUntil(self.registration.showNotification(d.title || 'D’NAMYCO FC', {
+    body: d.body || 'Chegou mensagem', icon: 'icone-192.png', tag: 'chat-' + Date.now(), vibrate: [200, 100, 200]
   }));
 });
 self.addEventListener('notificationclick', e => {
