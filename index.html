@@ -22,7 +22,7 @@ function tela(s){const x=s[location.hash.slice(1)];
 let mes=new Date().toLocaleDateString('sv').slice(0,7),arteJogos=[];
 const money=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const sel=(i,l,o)=>`<label>${l}<select id="${i}" style="width:100%;padding:11px;font-size:16px">${o.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select></label>`;
-const bolhas=ms=>ms.map(m=>`<p style="background:${m.sender_id===me.id?'#d7e7ff':'#eef1f6'};padding:8px 10px;border-radius:10px"><b>${esc(m.sender_name||'Time')}</b> <small>${new Date(m.created_at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</small><br>${esc(m.message)}</p>`).join('')||'<p>Nenhuma mensagem.</p>';
+const bolhas=ms=>ms.map(m=>`<p style="background:${m.sender_id===me.id?'#d7e7ff':'#eef1f6'};padding:8px 10px;border-radius:10px"><b>${esc(m.sender_name||'Time')}</b> <small>${new Date(m.created_at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</small><br><span style="white-space:pre-line">${esc(m.message)}</span></p>`).join('')||'<p>Nenhuma mensagem.</p>';
 const msgs=async()=>ok(await db.from('chat_messages').select('*').order('created_at',{ascending:false}).limit(50)).reverse();
 const lido=()=>{try{return localStorage.getItem('lido')||''}catch(e){return ''}};
 let visto='';
@@ -196,7 +196,7 @@ window.arteRelatorio=()=>run(async()=>{
  if(navigator.canShare&&navigator.canShare({files:[arq]})){const b=document.createElement('button');b.textContent='Compartilhar no WhatsApp';b.onclick=()=>navigator.share({files:[arq]}).catch(()=>{});$('arterel').append(b)}});
 let socios=[],cfg={};
 const valorDe=s=>Number(s.monthly_amount??(s.member_type==='director'?cfg.director_monthly_amount:cfg.collaborator_monthly_amount)??50);
-const textoPix=val=>`Mensalidade D’NAMYCO FC: ${money(val)}. Chave Pix: ${cfg.pix_key}. Depois de pagar, envie o comprovante para a diretoria.`;
+const textoPix=(val,nome)=>`Olá${nome?', '+nome.trim().split(/\s+/)[0]:', família D’NAMYCO'}! 💙\n\nPassando para lembrar da mensalidade do D’NAMYCO FC. ⚽\n\n💰 Valor: ${money(val)}\n🔑 Chave Pix: ${cfg.pix_key}\n\nSua contribuição ajuda o time com quadra, arbitragem e uniformes. Depois de pagar, envie o comprovante para a diretoria. Se já pagou, é só desconsiderar. 😉\n\nMuito obrigado por fazer parte! 🦏\n*D’NAMYCO FC: mais que um time, uma família!*`;
 const zap=(tel,t)=>{let n=String(tel||'').replace(/\D/g,'');if(n.length===10||n.length===11)n='55'+n;return `https://wa.me/${n}?text=${encodeURIComponent(t)}`};
 async function mensSec(){
  cfg=ok(await db.from('finance_settings').select('*').eq('id',1).maybeSingle())||{};
@@ -205,7 +205,7 @@ async function mensSec(){
  const geral=textoPix(Number(cfg.director_monthly_amount??50));
  return `<div class="c"><h3>Mensalidades</h3><input type="month" value="${mes}" onchange="mes=this.value||mes;run(start)"><p>Valor: <b>${money(cfg.director_monthly_amount??50)}</b><br>Chave Pix: <b>${esc(cfg.pix_key)}</b><br>Pagos no mês: ${socios.filter(s=>pagos.includes(s.id)).length} de ${socios.length}</p><button onclick="postarPix(this)">Postar no chat</button><a href="${zap('',geral)}" target="_blank">Enviar no grupo do WhatsApp</a></div>
  <div class="c"><h3>Cadastrar</h3>${field('sn','Nome')}${sel('st','Tipo',[['director','Diretoria'],['collaborator','Apoiador']])}${field('stel','WhatsApp com DDD','tel')}<button onclick="novoSocio()">Salvar</button></div>`
- +socios.map((s,i)=>`<div class="c"><b>${esc(s.full_name)}</b> · ${s.member_type==='director'?'Diretoria':'Apoiador'}<br>${money(valorDe(s))} · <b>${pagos.includes(s.id)?'✅ Pago':'⏳ Pendente'}</b><br>${pagos.includes(s.id)?'':`<button onclick="pagouSocio(this,${i})">Marcar pago</button><a href="${zap(s.notes,textoPix(valorDe(s)))}" target="_blank">Cobrar no WhatsApp</a><br>`}<button class="s" onclick="removerSocio(this,'${s.id}')">Remover</button></div>`).join('')}
+ +socios.map((s,i)=>`<div class="c"><b>${esc(s.full_name)}</b> · ${s.member_type==='director'?'Diretoria':'Apoiador'}<br>${money(valorDe(s))} · <b>${pagos.includes(s.id)?'✅ Pago':'⏳ Pendente'}</b><br>${pagos.includes(s.id)?'':`<button onclick="pagouSocio(this,${i})">Marcar pago</button><a href="${zap(s.notes,textoPix(valorDe(s),s.full_name))}" target="_blank">Cobrar no WhatsApp</a><br>`}<button class="s" onclick="removerSocio(this,'${s.id}')">Remover</button></div>`).join('')}
 window.novoSocio=()=>run(async()=>{if(v('sn').length<2)throw Error('digite o nome');ok(await db.from('finance_members').insert({full_name:v('sn'),member_type:v('st'),notes:v('stel')||null}));await start()});
 window.pagouSocio=(b,i)=>run(async()=>{b.disabled=true;const s=socios[i];ok(await db.from('finance_records').insert({movement_type:'income',category:'Mensalidade',description:'Mensalidade '+mes.split('-').reverse().join('/'),member_name:s.full_name,finance_member_id:s.id,amount:valorDe(s),reference_month:mes+'-01',due_date:mes+'-10',paid_at:new Date().toISOString(),status:'paid',payment_method:'pix',created_by:me.id}));await start()});
 window.removerSocio=(b,id)=>run(async()=>{if(!b.dataset.sim){b.dataset.sim=1;b.textContent='Toque de novo para remover';setTimeout(()=>{delete b.dataset.sim;b.textContent='Remover'},6000);return}ok(await db.from('finance_members').update({active:false}).eq('id',id));await start()});
