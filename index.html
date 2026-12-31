@@ -64,7 +64,7 @@ async function finSec(){
  const rs=ok(await db.from('finance_records').select('*').gte('due_date',mes+'-01').lt('due_date',fim).order('due_date'));
  lancs=rs;
  const soma=(t,s)=>rs.filter(r=>r.movement_type===t&&r.status===s).reduce((a,r)=>a+Number(r.amount),0);
- return `<div class="c"><h3>Relatório do mês</h3><input type="month" value="${mes}" onchange="mes=this.value||mes;run(start)"><p>Recebido: <b>${money(soma('income','paid'))}</b><br>Despesas pagas: <b>${money(soma('expense','paid'))}</b><br>Saldo do mês: <b>${money(soma('income','paid')-soma('expense','paid'))}</b><br>A receber: ${money(soma('income','pending'))}<br>A pagar: ${money(soma('expense','pending'))}</p><button onclick="exportar()">📄 Exportar relatório</button></div>
+ return `<div class="c"><h3>Relatório do mês</h3><input type="month" value="${mes}" onchange="mes=this.value||mes;run(start)"><p>Recebido: <b>${money(soma('income','paid'))}</b><br>Despesas pagas: <b>${money(soma('expense','paid'))}</b><br>Saldo do mês: <b>${money(soma('income','paid')-soma('expense','paid'))}</b><br>A receber: ${money(soma('income','pending'))}<br>A pagar: ${money(soma('expense','pending'))}</p><button onclick="exportar()">📄 Exportar relatório</button><button class="s" onclick="arteRelatorio()">🖼️ Arte para o grupo</button><div id="arterel"></div></div>
  <div class="c"><h3>Novo lançamento</h3>${sel('ft','Tipo',[['income','Entrada'],['expense','Despesa']])}${sel('fc','Categoria',[['Mensalidade','Mensalidade'],['Patrocínio','Patrocínio'],['Arbitragem','Arbitragem'],['Quadra','Quadra'],['Uniforme','Uniforme'],['Outros','Outros']])}${field('fd','Descrição')}${field('fn','Nome (quem paga ou recebe)')}${field('fv','Valor (R$)')}${field('fdt','Data','date')}${sel('fs','Situação',[['paid','Pago'],['pending','Pendente']])}<button onclick="lancar()">Salvar</button></div>`
  +rs.map((r,i)=>`<div class="c"><b>${r.movement_type==='income'?'➕':'➖'} ${money(r.amount)}</b> · ${esc(r.category)}<br>${esc(r.description)} ${esc(r.member_name)}<br>${br(r.due_date)} · ${{paid:'pago',pending:'pendente',cancelled:'cancelado'}[r.status]||''}${r.status==='pending'?`<br><button onclick="pagar('${r.id}')">Marcar pago</button>`:''}<br>${botoes('F',i,r.id)}</div>`).join('')}
 window.lancar=()=>run(async()=>{const t=v('fv'),amount=Number(t.includes(',')?t.replace(/\./g,'').replace(',','.'):t),d=v('fdt');
@@ -171,6 +171,29 @@ window.exportar=()=>{const cel=t=>{t=String(t??'');if(/^[=+\-@]/.test(t))t="'"+t
  [],['Recebido',num(soma('income','paid'))],['Despesas pagas',num(soma('expense','paid'))],['Saldo do mês',num(soma('income','paid')-soma('expense','paid'))],['A receber',num(soma('income','pending'))],['A pagar',num(soma('expense','pending'))]];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+l.map(x=>x.map(cel).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'}));a.download=`relatorio-dnamyco-${mes}.csv`;document.body.append(a);a.click();a.remove();
  try{localStorage.setItem(chaveRel(),'1')}catch(e){}};
+window.arteRelatorio=()=>run(async()=>{
+ try{await Promise.all(['100px Anton','700 40px Oswald'].map(f=>document.fonts.load(f)))}catch(e){}
+ const logo=new Image();logo.src=document.querySelector('header img').src;await logo.decode();
+ const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');
+ const g=x.createLinearGradient(0,0,0,1350);g.addColorStop(0,'#0b3f91');g.addColorStop(1,'#020817');x.fillStyle=g;x.fillRect(0,0,1080,1350);
+ x.globalAlpha=.07;x.drawImage(logo,90,300,900,870);x.globalAlpha=1;
+ const txt=(t,px,py,s,cor='#fff',al='center',w=960,f='Anton')=>{x.textAlign=al;x.fillStyle=cor;x.font=(f==='Oswald'?'700 ':'')+s+'px '+f+', Impact, sans-serif';x.fillText(t,px,py,w)};
+ const caixa=(py,alt,cor)=>{x.fillStyle=cor;x.beginPath();x.roundRect?x.roundRect(60,py,960,alt,28):x.rect(60,py,960,alt);x.fill()};
+ const soma=(t,s,cat)=>lancs.filter(r=>r.movement_type===t&&r.status===s&&(!cat||r.category===cat)).reduce((a,r)=>a+Number(r.amount),0);
+ const nomeMes=new Date(mes+'-15T12:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}).toUpperCase();
+ x.drawImage(logo,450,40,180,174);txt('PRESTAÇÃO DE CONTAS',540,310,88);txt(nomeMes,540,370,44,'#9ecbff','center',960,'Oswald');
+ const ent=soma('income','paid'),sai=soma('expense','paid');
+ [['ENTRADAS',ent,'#0f7a4a'],['SAÍDAS',sai,'#b3142b']].forEach(([n,val,cor],i)=>{const py=410+i*140;caixa(py,120,cor);txt(n,100,py+78,48,'#fff','left',320);txt(money(val),980,py+82,66,'#fff','right',560)});
+ caixa(690,150,'#ffffff');txt('SALDO DO MÊS',100,785,52,'#06153a','left',420);txt(money(ent-sai),980,790,76,ent-sai<0?'#b3142b':'#06153a','right',480);
+ const cats=[...new Set(lancs.filter(r=>r.status==='paid').map(r=>r.category))];
+ const linhas=[];['income','expense'].forEach(t=>cats.forEach(k=>{const val=soma(t,'paid',k);if(val)linhas.push([(t==='income'?'+ ':'− ')+k,val])}));
+ if(linhas.length>7){const resto=linhas.splice(6);linhas.push(['Outros itens (saldo)',resto.reduce((a,[n,v])=>a+(n.startsWith('+')?v:-v),0)])}
+ txt('POR CATEGORIA',540,915,38,'#9ecbff','center',960,'Oswald');
+ linhas.forEach(([n,val],i)=>{const py=975+i*46;txt(n,100,py,34,'#fff','left',560,'Oswald');txt(money(val),980,py,34,'#fff','right',320,'Oswald')});
+ txt('D’NAMYCO FC • @DNAMYCOFCSJC',540,1315,30,'#9ecbff','center',960,'Oswald');
+ const u=c.toDataURL('image/jpeg',.93),blob=await (await fetch(u)).blob(),arq=new File([blob],`contas-dnamyco-${mes}.jpg`,{type:'image/jpeg'});
+ $('arterel').innerHTML=`<img src="${u}" style="width:100%;margin-top:10px"><a href="${u}" download="${arq.name}">Baixar arte</a>`;
+ if(navigator.canShare&&navigator.canShare({files:[arq]})){const b=document.createElement('button');b.textContent='Compartilhar no WhatsApp';b.onclick=()=>navigator.share({files:[arq]}).catch(()=>{});$('arterel').append(b)}});
 window.sairApp=()=>run(async()=>{await db.auth.signOut();history.replaceState(null,'',location.pathname+location.search);await start()});
 window.onhashchange=()=>run(start);
 async function run(f){say('');try{await f()}catch(e){say('Não deu certo: '+e.message)}}
