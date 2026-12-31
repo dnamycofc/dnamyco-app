@@ -106,6 +106,15 @@ window.arte=i=>run(async()=>{const m=arteJogos[i],mod=+v('amod'),get=async id=>$
   if(pats.length)patro(958,190)}
  const u=c.toDataURL('image/jpeg',.93);$('arte').innerHTML=`<img src="${u}" style="width:100%;margin-top:10px"><a href="${u}" download="jogo-dnamyco.jpg">Baixar arte</a>`});
 new MutationObserver(()=>{if(document.querySelector('.g'))vigiar()}).observe(document.getElementById('app'),{childList:true});
+window.ativar=(id,on)=>run(async()=>{ok(await db.from('athletes').update({active:on}).eq('id',id));await start()});
+window.excluir=(b,id)=>run(async()=>{
+ if(!b.dataset.sim){b.dataset.sim=1;b.textContent='Toque de novo para EXCLUIR '+b.dataset.n;setTimeout(()=>{delete b.dataset.sim;b.textContent='Excluir'},6000);return}
+ b.disabled=true;
+ const a=ok(await db.from('athletes').select('profile_id,selfie_path,rg_front_path,rg_back_path').eq('id',id).single());
+ let fotos=[a.selfie_path,a.rg_front_path,a.rg_back_path].filter(Boolean);
+ if(a.profile_id){const l=ok(await db.storage.from('athlete-documents').list(a.profile_id));fotos=[...new Set([...fotos,...l.map(f=>a.profile_id+'/'+f.name)])]}
+ if(fotos.length)ok(await db.storage.from('athlete-documents').remove(fotos));
+ ok(await db.from('athletes').delete().eq('id',id));await start()});
 window.sairApp=()=>run(async()=>{await db.auth.signOut();history.replaceState(null,'',location.pathname+location.search);await start()});
 window.onhashchange=()=>run(start);
 async function run(f){say('');try{await f()}catch(e){say('Não deu certo: '+e.message)}}
@@ -162,8 +171,8 @@ async function admin(){
  const s2=`<div class="c"><h3>Novo jogo</h3>${field('adv','Adversário')}${field('tipo','Tipo (Amistoso ou campeonato)')}${field('dt','Data','date')}${field('hr','Horário','time')}${field('loc','Local')}<button onclick="novo()">Salvar jogo</button></div>`;
  const s3=`<h3>Presenças</h3>`
  +ms.map(m=>`<div class="c">${card(m)}<p>${pres.filter(p=>p.match_id===m.id).map(p=>esc(p.athletes?.full_name)+': '+p.response).join('<br>')||'Sem respostas'}</p></div>`).join('');
- const el=ok(await db.from('athletes').select('*').eq('approval_status','approved').order('full_name'));
- const s4=`<h3>Elenco (${el.length})</h3>`+el.map(a=>`<div class="c"><b>${esc(a.full_name)}</b><br>${esc(a.phone)} · ${esc(a.position)}<br>${[['Foto',a.selfie_path],['RG frente',a.rg_front_path],['RG verso',a.rg_back_path]].filter(z=>z[1]).map(z=>`<button class="s" data-p="${esc(z[1])}" onclick="ver(this.dataset.p)">${z[0]}</button>`).join('')||'Sem documentos enviados'}</div>`).join('');
+ const el=ok(await db.from('athletes').select('*').neq('approval_status','pending').order('full_name'));
+ const s4=`<h3>Elenco (${el.filter(a=>a.active&&a.approval_status==='approved').length} ativos)</h3>`+el.map(a=>`<div class="c"><b>${esc(a.full_name)}</b><br>${esc(a.phone)} · ${esc(a.position)}<br>${[['Foto',a.selfie_path],['RG frente',a.rg_front_path],['RG verso',a.rg_back_path]].filter(z=>z[1]).map(z=>`<button class="s" data-p="${esc(z[1])}" onclick="ver(this.dataset.p)">${z[0]}</button>`).join('')||'Sem documentos enviados'}<br>${a.approval_status==='rejected'?'<b>Cadastro recusado</b>':a.active?`<button onclick="ativar('${a.id}',false)">Desativar</button>`:`<b>Desativado</b> <button onclick="ativar('${a.id}',true)">Reativar</button>`}<button style="background:#b00020" data-n="${esc(a.full_name)}" onclick="excluir(this,'${a.id}')">Excluir</button></div>`).join('');
  const k=location.hash.slice(1);
  const lembrete='https://wa.me/?text='+encodeURIComponent('D’NAMYCO FC: confirme sua presença no próximo jogo pelo app: '+location.href.split('#')[0]);
  tela({elenco:['👥','Elenco',s4],fin:['💰','Financeiro',k==='fin'?await finSec():''],chat:['💬','Chat',k==='chat'?await chatSec('Diretoria'):''],arte:['🎨','Artes',arteSec(ms)],aprovar:['✅','Aprovações',s1],novo:['➕','Novo jogo',s2],presencas:['📋','Presenças',`<div class="c"><a href="${lembrete}">📣 Enviar lembrete no WhatsApp</a></div>`+s3]})}
