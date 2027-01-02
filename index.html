@@ -13,13 +13,24 @@ const say=t=>{$('msg').textContent=t;scrollTo(0,0)};
 const ok=r=>{if(r.error)throw r.error;return r.data};
 const field=(i,l,t='text')=>`<label>${l}<input id="${i}" type="${t}"></label>`;
 const sair='<button class="s" onclick="sairApp()">Sair</button>';
-let me;
+let me,convite=null;
+const instalado=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e});
+addEventListener('appinstalled',()=>{convite=null;say('App instalado! Procure o escudo D’NAMYCO na tela do celular.')});
+window.instalar=async()=>{
+ if(convite){const c=convite;convite=null;try{await c.prompt();const r=await c.userChoice;if(r.outcome!=='accepted')say('Instalação cancelada. Para tentar de novo, recarregue a página e toque em Instalar app.')}catch(e){ajudaInstalar()}return}
+ ajudaInstalar()};
+function ajudaInstalar(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),d=document.createElement('div');
+ d.style.cssText='position:fixed;inset:0;z-index:20;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px';
+ d.innerHTML=`<div class="c" style="background:#fff;max-width:400px"><h3 style="margin-top:0">Instalar o app</h3>${ios?'<p>1. Abra este link no <b>Safari</b>.<br>2. Toque em <b>Compartilhar</b>.<br>3. Toque em <b>Adicionar à Tela de Início</b>.</p>':'<p>1. Procure o escudo <b>D’NAMYCO</b> entre os aplicativos: ele pode já estar instalado.</p><p>2. Se não estiver, abra este link no <b>Chrome</b>, fora da guia anônima, espere 10 segundos e toque em <b>Instalar app</b> de novo.</p><p>3. Se ainda não der, toque em ⋮ e procure <b>Instalar app</b>, <b>Instalar e criar atalho</b> ou <b>Adicionar à tela inicial</b>.</p>'}<button style="margin-top:0">Entendi</button></div>`;
+ d.onclick=e=>{if(e.target===d||e.target.tagName==='BUTTON')d.remove()};document.body.append(d)}
 const IC={'🔔':['<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>','#f5b301,#b45309'],'🥇':['<path d="M7 3h10v5a5 5 0 0 1-10 0zM7 5H4c0 3 1 5 3.5 5M17 5h3c0 3-1 5-3.5 5M12 13v4M8 21h8M9 17h6v4H9z"/>','#f5b301,#b45309'],'⭐':['<path d="M12 3l2.8 5.8 6.2.8-4.6 4.3 1.2 6.1-5.6-3.1-5.6 3.1 1.2-6.1L3 9.6l6.2-.8z"/>','#8b5cf6,#5b21b6'],'📋':['<path d="M9 4h6v3H9zM9 5H5v16h14V5h-4M8 12h8M8 16h5"/>','#19c37d,#067a52'],'🎉':['<path d="M4 11h16v10H4zM4 15c2 2 4-2 8 0s6-2 8 0M12 11V7M12 3v1"/>','#ef476f,#a4133c'],'🧾':['<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/>','#ef476f,#a4133c'],'🔑':['<circle cx="8" cy="15" r="4.500"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>','#f5b301,#b45309'],'✅':['<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6 2 0 3 .4 4 1M15 18l2.5 2.5L22 15"/>','#19c37d,#067a52'],'➕':['<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M12 13v5M9.500 15.500h5"/>','#ff8a3d,#d9480f'],'⚽':['<circle cx="12" cy="12" r="9"/><path d="M12 8l4 3-1.500 4.500h-5L8 11zM12 3v5M21 10l-5 1M17.500 19l-3-3.500M6.500 19l3-3.500M3 10l5 1"/>','#2f8cff,#0a4fc2'],'📋':['<rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V3h6v1M8.500 11l1.500 1.500 3-3M8.500 17h7"/>','#14b8c4,#0b6b80'],'👥':['<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 2.800-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 010 6.500M18 14.500c2.300.7 3.500 2.500 3.500 5.500"/>','#6d7cff,#3836b5'],'💰':['<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M6 6l10-3 1 3M15 15h3"/>','#22b86a,#0f6b3c'],'💬':['<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 10.500h.01M12 10.500h.01M16 10.500h.01"/>','#3bd16f,#11843f'],'🎨':['<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.500" cy="9" r="1.800"/><path d="M4 18l5-5 3.500 3.500L16 12l5 5"/>','#b45cff,#6a1fc2'],'👤':['<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3.500-7 8-7s8 2 8 7"/>','#5b8def,#2b4c9b'],'📸':['<rect x="3" y="3" width="18" height="18" rx="5.500"/><circle cx="12" cy="12" r="4"/><path d="M17.300 6.700h.01"/>','#f7a531,#d6249f,#5b2bd1'],'🚪':['<path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4M15 8l4 4-4 4M19 12H9"/>','#8695ad,#475569']};
+IC['📲']=['<rect x="6" y="2.500" width="12" height="19" rx="2.500"/><path d="M12 7v8M8.500 11.500L12 15l3.500-3.500M10 18.500h4"/>','#1673e6,#022f68'];
 IC['✍️']=['<path d="M14 4l6 6L9 21H3v-6zM12 6l6 6M13 21h8"/>','#e3424f,#8f0f1d'];
 const ic=(e,t,js)=>`<button onclick="${js}"><i style="background:linear-gradient(150deg,${IC[e][1]})"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[e][0]}</svg></i>${t}</button>`;
 function tela(s){const x=s[location.hash.slice(1)];
  $('app').innerHTML=x?`<button onclick="location.hash=''">‹ Início</button>`+x[2]
- :'<div class="g">'+Object.entries(s).map(([k,y])=>ic(y[0],y[1],`location.hash='${k}'`)).join('')+ic('📸','Instagram',"location.href='https://instagram.com/dnamycofcsjc'")+ic('🔔','Avisos','ativarAvisos()')+ic('🔑','Trocar senha','novaSenha()')+ic('🚪','Sair','sairApp()')+'</div>';ligaQuadros()}
+ :'<div class="g">'+Object.entries(s).map(([k,y])=>ic(y[0],y[1],`location.hash='${k}'`)).join('')+ic('📸','Instagram',"location.href='https://instagram.com/dnamycofcsjc'")+ic('🔔','Avisos','ativarAvisos()')+(instalado()?'':ic('📲','Instalar app','instalar()'))+ic('🔑','Trocar senha','novaSenha()')+ic('🚪','Sair','sairApp()')+'</div>';ligaQuadros()}
 let mes=new Date().toLocaleDateString('sv').slice(0,7),arteJogos=[];
 const money=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const sel=(i,l,o)=>`<label>${l}<select id="${i}" style="width:100%;padding:11px;font-size:16px">${o.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select></label>`;
@@ -413,7 +424,7 @@ async function start(){
 }
 function login(){
  document.body.classList.add('login');
- $('app').innerHTML=`<div class="c">${field('em','E-mail','email')}${field('pw','Senha (mínimo 6 caracteres)','password')}<button onclick="entrar()">Entrar</button><button class="s" onclick="criar()">Criar conta</button><br><button class="s" onclick="esqueci()">Esqueci minha senha</button></div>`}
+ $('app').innerHTML=`<div class="c">${field('em','E-mail','email')}${field('pw','Senha (mínimo 6 caracteres)','password')}<button onclick="entrar()">Entrar</button><button class="s" onclick="criar()">Criar conta</button><br><button class="s" onclick="esqueci()">Esqueci minha senha</button>${instalado()?'':'<button class="s" onclick="instalar()">📲 Instalar app</button>'}</div>`}
 const cred=()=>{const email=v('em'),password=$('pw').value;if(!email||password.length<6)throw Error('digite o e-mail e uma senha com pelo menos 6 caracteres');return{email,password}};
 window.entrar=()=>run(async()=>{ok(await db.auth.signInWithPassword(cred()));await start()});
 window.criar=()=>run(async()=>{const d=ok(await db.auth.signUp(cred()));if(d.session)await start();else say('Confira seu e-mail para confirmar a conta e depois entre.')});
