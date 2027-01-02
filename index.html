@@ -15,6 +15,7 @@ const field=(i,l,t='text')=>`<label>${l}<input id="${i}" type="${t}"></label>`;
 const sair='<button class="s" onclick="sairApp()">Sair</button>';
 let me;
 const IC={'🔔':['<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>','#f5b301,#b45309'],'🥇':['<path d="M7 3h10v5a5 5 0 0 1-10 0zM7 5H4c0 3 1 5 3.5 5M17 5h3c0 3-1 5-3.5 5M12 13v4M8 21h8M9 17h6v4H9z"/>','#f5b301,#b45309'],'⭐':['<path d="M12 3l2.8 5.8 6.2.8-4.6 4.3 1.2 6.1-5.6-3.1-5.6 3.1 1.2-6.1L3 9.6l6.2-.8z"/>','#8b5cf6,#5b21b6'],'📋':['<path d="M9 4h6v3H9zM9 5H5v16h14V5h-4M8 12h8M8 16h5"/>','#19c37d,#067a52'],'🎉':['<path d="M4 11h16v10H4zM4 15c2 2 4-2 8 0s6-2 8 0M12 11V7M12 3v1"/>','#ef476f,#a4133c'],'🧾':['<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/>','#ef476f,#a4133c'],'🔑':['<circle cx="8" cy="15" r="4.500"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>','#f5b301,#b45309'],'✅':['<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6 2 0 3 .4 4 1M15 18l2.5 2.5L22 15"/>','#19c37d,#067a52'],'➕':['<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M12 13v5M9.500 15.500h5"/>','#ff8a3d,#d9480f'],'⚽':['<circle cx="12" cy="12" r="9"/><path d="M12 8l4 3-1.500 4.500h-5L8 11zM12 3v5M21 10l-5 1M17.500 19l-3-3.500M6.500 19l3-3.500M3 10l5 1"/>','#2f8cff,#0a4fc2'],'📋':['<rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4V3h6v1M8.500 11l1.500 1.500 3-3M8.500 17h7"/>','#14b8c4,#0b6b80'],'👥':['<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 2.800-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 010 6.500M18 14.500c2.300.7 3.500 2.500 3.500 5.500"/>','#6d7cff,#3836b5'],'💰':['<rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M6 6l10-3 1 3M15 15h3"/>','#22b86a,#0f6b3c'],'💬':['<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 10.500h.01M12 10.500h.01M16 10.500h.01"/>','#3bd16f,#11843f'],'🎨':['<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.500" cy="9" r="1.800"/><path d="M4 18l5-5 3.500 3.500L16 12l5 5"/>','#b45cff,#6a1fc2'],'👤':['<circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3.500-7 8-7s8 2 8 7"/>','#5b8def,#2b4c9b'],'📸':['<rect x="3" y="3" width="18" height="18" rx="5.500"/><circle cx="12" cy="12" r="4"/><path d="M17.300 6.700h.01"/>','#f7a531,#d6249f,#5b2bd1'],'🚪':['<path d="M10 4H6a2 2 0 00-2 2v12a2 2 0 002 2h4M15 8l4 4-4 4M19 12H9"/>','#8695ad,#475569']};
+IC['✍️']=['<path d="M14 4l6 6L9 21H3v-6zM12 6l6 6M13 21h8"/>','#e3424f,#8f0f1d'];
 const ic=(e,t,js)=>`<button onclick="${js}"><i style="background:linear-gradient(150deg,${IC[e][1]})"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[e][0]}</svg></i>${t}</button>`;
 function tela(s){const x=s[location.hash.slice(1)];
  $('app').innerHTML=x?`<button onclick="location.hash=''">‹ Início</button>`+x[2]
@@ -22,16 +23,51 @@ function tela(s){const x=s[location.hash.slice(1)];
 let mes=new Date().toLocaleDateString('sv').slice(0,7),arteJogos=[];
 const money=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const sel=(i,l,o)=>`<label>${l}<select id="${i}" style="width:100%;padding:11px;font-size:16px">${o.map(x=>`<option value="${x[0]}">${x[1]}</option>`).join('')}</select></label>`;
-const bolhas=ms=>ms.map(m=>`<p style="background:${m.sender_id===me.id?'#d7e7ff':'#eef1f6'};padding:8px 10px;border-radius:10px"><b>${esc(m.sender_name||'Time')}</b> <small>${new Date(m.created_at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</small><br><span style="white-space:pre-line">${esc(m.message)}</span></p>`).join('')||'<p>Nenhuma mensagem.</p>';
+const SEMTXT=['📷 Foto','🎥 Vídeo'],urls={};let rolaAte=0;
+const chaveMsgs=ms=>[ms[0]?.id,ms.at(-1)?.id,ms.length].join('|');
+const midia=m=>{if(!m.media_path)return '';const u=urls[m.media_path]?.u,st='display:block;max-width:100%;max-height:300px;border-radius:10px;margin:6px 0;background:#0001';
+ return (u?m.media_type==='video'?`<video src="${esc(u)}" controls playsinline preload="metadata" style="${st};width:100%"></video>`:`<img src="${esc(u)}" alt="Foto enviada no chat" style="${st}" onclick="verFoto(this.src)" onload="if(Date.now()<rolaAte)rolar()">`:'<i>Foto ou vídeo indisponível.</i><br>')
+ +(m.sender_id===me.id||souAdmin?`<button class="s" style="padding:5px 10px;margin:0 0 4px;font-size:12px" data-p="${esc(m.media_path)}" onclick="apagarMidia(this,'${m.id}')">Excluir</button><br>`:'')};
+async function assinaMidias(ms){const p=ms.map(m=>m.media_path).filter(x=>x&&!(urls[x]?.t>Date.now()));if(!p.length)return;
+ try{ok(await db.storage.from('chat-media').createSignedUrls(p,7200)).forEach(x=>{if(x.signedUrl)urls[x.path]={u:x.signedUrl,t:Date.now()+5400000}})}catch(e){}}
+window.verFoto=u=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:20;background:#000e;display:flex;align-items:center;justify-content:center';d.innerHTML='<img alt="Foto ampliada" style="max-width:100%;max-height:100%"><button style="position:absolute;top:10px;right:10px;margin:0">Fechar</button>';d.firstChild.src=u;d.onclick=()=>d.remove();document.body.append(d)};
+window.apagarMidia=(b,id)=>{if(certeza(b))run(async()=>{const p=b.dataset.p;ok(await db.storage.from('chat-media').remove([p]));ok(await db.from('chat_messages').delete().eq('id',id));await vigiar()})};
+let anexos=[],enviando=false,souAdmin=false;
+const TIPOS={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm','video/3gpp':'3gp'};
+function juntar(fs){run(async()=>{let erro='';for(const f of fs){
+  if(anexos.length>=5){erro='envie até 5 arquivos por vez';break}
+  if(f.type.startsWith('video/')?!TIPOS[f.type]:!f.type.startsWith('image/')){erro='este tipo de arquivo não é aceito. Use foto ou vídeo MP4';continue}
+  if(f.type.startsWith('video/')&&f.size>52428800){erro='o vídeo pode ter no máximo 50 MB. Corte um trecho menor e tente de novo';continue}
+  anexos.push(f)}mostraAnexos();if(erro)throw Error(erro)})}
+window.escolher=i=>{juntar([...i.files]);i.value=''};
+window.tirarAnexo=i=>{anexos.splice(i,1);mostraAnexos()};
+function mostraAnexos(){const e=$('anx');if(!e)return;e.innerHTML=anexos.map((f,i)=>`<div style="display:inline-block;margin:8px 8px 0 0;text-align:center;font-size:12px">${f.type.startsWith('video/')?'<div style="width:72px;height:72px;border-radius:10px;background:#024793;color:#fff;display:flex;align-items:center;justify-content:center;font-size:28px">🎥</div>':`<img alt="" src="${URL.createObjectURL(f)}" onload="window.URL.revokeObjectURL(this.src)" style="width:72px;height:72px;object-fit:cover;border-radius:10px;display:block">`}<button class="s" style="margin:4px 0 0;padding:4px 10px;font-size:12px" onclick="tirarAnexo(${i})">Tirar</button></div>`).join('')}
+async function encolhe(f){let i;try{i=await arq(f)}catch(e){throw Error('não consegui abrir esta foto. Tente outra ou envie um print dela')}
+ const k=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.naturalWidth*k));c.height=Math.max(1,Math.round(i.naturalHeight*k));
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);
+ return new Promise((ok2,no)=>c.toBlob(b=>b?ok2(b):no(Error('não consegui preparar a foto')),'image/jpeg',.82))}
+document.addEventListener('paste',e=>{const fs=[...(e.clipboardData?.files||[])];if(fs.length&&$('anx')){e.preventDefault();juntar(fs)}});
+const bolhas=ms=>ms.map(m=>`<p style="background:${m.sender_id===me.id?'#d7e7ff':'#eef1f6'};padding:8px 10px;border-radius:10px"><b>${esc(m.sender_name||'Time')}</b> <small>${new Date(m.created_at).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})}</small><br>${midia(m)}<span style="white-space:pre-line">${m.media_path&&SEMTXT.includes(m.message)?'':esc(m.message)}</span></p>`).join('')||'<p>Nenhuma mensagem.</p>';
 const msgs=async()=>ok(await db.from('chat_messages').select('*').order('created_at',{ascending:false}).limit(50)).reverse();
 const lido=()=>{try{return localStorage.getItem('lido')||''}catch(e){return ''}};
 let visto='';
 function marcar(ms){const u=ms.at(-1);if(u)try{localStorage.setItem('lido',u.created_at)}catch(e){}}
 function rolar(){const e=$('msgs');if(e)e.scrollTop=e.scrollHeight}
 async function chatSec(nome){
- const ms=await msgs();marcar(ms);setTimeout(rolar,50);
- return (await mvpCard())+`<div class="c"><h3>Chat do time</h3><div id="msgs" style="max-height:50vh;overflow:auto">${bolhas(ms)}</div>${field('txt','Mensagem')}<button data-n="${esc(nome)}" onclick="enviarMsg(this.dataset.n)">Enviar</button><button class="s" onclick="alternarAvisos(this)">${avisos()?'🔔 Avisos ligados':'🔕 Ativar avisos'}</button></div>`}
-window.enviarMsg=n=>run(async()=>{const t=v('txt');if(!t)return;$('txt').value='';ok(await db.from('chat_messages').insert({sender_id:me.id,sender_name:n,message:t}));await vigiar()});
+ const ms=await msgs();await assinaMidias(ms);marcar(ms);rolaAte=Date.now()+5000;setTimeout(()=>{rolar();mostraAnexos()},50);
+ return (await mvpCard())+`<div class="c"><h3>Chat do time</h3><div id="msgs" data-u="${chaveMsgs(ms)}" style="max-height:50vh;overflow:auto">${bolhas(ms)}</div>${field('txt','Mensagem')}<div id="anx"></div><label style="display:inline-block;background:#e3ebf6;color:#024793;border-radius:8px;padding:12px;margin:10px 6px 0 0;font-size:15px;cursor:pointer">📎 Foto ou vídeo<input type="file" accept="image/*,video/*" multiple onchange="escolher(this)" style="display:none"></label><button data-n="${esc(nome)}" onclick="enviarMsg(this.dataset.n)">Enviar</button><button class="s" onclick="alternarAvisos(this)">${avisos()?'🔔 Avisos ligados':'🔕 Ativar avisos'}</button><p style="margin:10px 0 0"><small>Vídeo de até 50 MB. Foto ou vídeo de menor de idade só com autorização do responsável.</small></p></div>`}
+window.enviarMsg=n=>run(async()=>{const t=v('txt');if(enviando||(!t&&!anexos.length))return;enviando=true;
+ const b=document.querySelector('button[data-n]');if(b)b.disabled=true;
+ try{if(!anexos.length){$('txt').value='';try{ok(await db.from('chat_messages').insert({sender_id:me.id,sender_name:n,message:t}))}catch(e){if($('txt'))$('txt').value=t;throw e}}
+  let leg=t;
+  while(anexos.length){const f=anexos[0],vid=f.type.startsWith('video/');if(b)b.textContent=vid?'Enviando vídeo…':'Enviando foto…';
+   const corpo=vid?f:await encolhe(f),tipo=vid?f.type:'image/jpeg',p=`${me.id}/${Date.now()}-${Math.random().toString(36).slice(2,8)}.${TIPOS[tipo]}`;
+   ok(await db.storage.from('chat-media').upload(p,corpo,{contentType:tipo}));
+   const g=await db.from('chat_messages').insert({sender_id:me.id,sender_name:n,message:leg||SEMTXT[vid?1:0],media_path:p,media_type:vid?'video':'image'});
+   if(g.error){await db.storage.from('chat-media').remove([p]);throw g.error}
+   if(leg&&$('txt'))$('txt').value='';leg='';anexos.shift();mostraAnexos()}
+  rolaAte=Date.now()+5000;await vigiar()}
+ finally{enviando=false;if(b){b.disabled=false;b.textContent='Enviar'}}});
 const avisos=()=>{try{return localStorage.getItem('avisos')==='1'}catch(e){return false}};
 let audio;
 const ligarSom=()=>{try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}};
@@ -65,7 +101,7 @@ async function vigiar(){
  try{const ms=await msgs(),u=ms.at(-1);
  const o=ms.filter(m=>m.sender_id!==me.id).at(-1);
  if(o&&o.created_at>lido()&&o.id!==visto){visto=o.id;if(avisos())avisar(o)}
- if($('msgs')){const e=$('msgs'),h=bolhas(ms);if(e.dataset.u!==u?.id){e.innerHTML=h;e.dataset.u=u?.id;rolar()}marcar(ms);return}
+ if($('msgs')){const k=chaveMsgs(ms);if($('msgs').dataset.u!==k&&![...$('msgs').querySelectorAll('video')].some(x=>!x.paused)){await assinaMidias(ms);const e=$('msgs');if(!e)return;e.innerHTML=bolhas(ms);e.dataset.u=k;rolaAte=Date.now()+5000;rolar()}marcar(ms);return}
  const novas=ms.filter(m=>m.sender_id!==me.id&&m.created_at>lido()).length;
  const b=document.querySelector('.g button[onclick*="chat"]');
  if(b)b.lastChild.textContent=novas?`Chat 🔴 ${novas}`:'Chat';
@@ -368,7 +404,7 @@ async function start(){
  me=session.user;
  if(!sincronizado&&avisos()&&temPush()&&Notification.permission==='granted'){sincronizado=true;ligarPush().catch(()=>{sincronizado=false})}
  const p=ok(await db.from('profiles').select('role').eq('id',me.id).maybeSingle());
- if(p?.role==='admin')return admin();
+ souAdmin=p?.role==='admin';if(souAdmin)return admin();
  const a=ok(await db.from('athletes').select('*').eq('profile_id',me.id).maybeSingle());
  if(!a)return ficha();
  if(a.approval_status!=='approved'||!a.active){
@@ -406,7 +442,8 @@ async function jogos(a){
  const s1=`<h3>Próximos jogos</h3>`+(ms.map(m=>{const r=at.find(x=>x.match_id===m.id)?.response;return `<div class="c">${card(m)}<p>Sua resposta: <b>${r||'pendente'}</b></p><button onclick="resp('${m.id}','${a.id}','confirmado')">Vou</button><button class="s" onclick="resp('${m.id}','${a.id}','ausente')">Não vou</button></div>`}).join('')||'<div class="c">Nenhum jogo marcado.</div>')+((f=>f.length?'<h3>Resultados</h3>'+f.map(m=>`<div class="c">${resultado(m)}</div>`).join(''):'')(await feitosLista()));
  const s2=`<div class="c"><h3>${esc(a.full_name)}</h3><p>Nascimento: ${br(a.birth_date)}<br>Telefone: ${esc(a.phone)}<br>Posição: ${esc(a.position)}<br>Camisa: ${esc(a.shirt_number)}</p></div>`;
  const faltam=ms.filter(m=>!at.some(x=>x.match_id===m.id&&x.response!=='pendente')).length;
- tela({chat:['💬','Chat',location.hash==='#chat'?await chatSec(a.full_name):''],jogos:['⚽',faltam?`Jogos 🔴 ${faltam} a confirmar`:'Jogos',s1],ficha:['👤','Minha ficha',s2]})}
+ const est=await estDados();
+ tela({chat:['💬','Chat',location.hash==='#chat'?await chatSec(a.full_name):''],...(est?{estatuto:['✍️',est.s?'Estatuto':'Estatuto 🔴 assinar',estSec(est,a)]}:{}),jogos:['⚽',faltam?`Jogos 🔴 ${faltam} a confirmar`:'Jogos',s1],ficha:['👤','Minha ficha',s2]})}
 window.resp=(match_id,athlete_id,response)=>run(async()=>{ok(await db.from('attendance').upsert({match_id,athlete_id,response},{onConflict:'match_id,athlete_id'}));await start()});
 async function admin(){
  const pend=ok(await db.from('athletes').select('*').eq('approval_status','pending'));
@@ -422,11 +459,55 @@ async function admin(){
  const s4=`<h3>Elenco (${el.filter(a=>a.active&&a.approval_status==='approved').length} ativos)</h3>`+el.map(a=>`<div class="c"><b>${esc(a.full_name)}</b><br>${esc(a.phone)} · ${esc(a.position)}<br>${[['Foto',a.selfie_path],[(a.doc_type||'RG')+(a.rg_back_path?' frente':''),a.rg_front_path],[(a.doc_type||'RG')+' verso',a.rg_back_path]].filter(z=>z[1]).map(z=>`<button class="s" data-p="${esc(z[1])}" onclick="ver(this.dataset.p)">${z[0]}</button>`).join('')||'Sem documentos enviados'}<br>${a.approval_status==='rejected'?'<b>Cadastro recusado</b>':a.active?`<button onclick="ativar('${a.id}',false)">Desativar</button>`:`<b>Desativado</b> <button onclick="ativar('${a.id}',true)">Reativar</button>`}<button class="s" data-t="${esc(a.phone)}" onclick="gerarSenha(this,'${a.id}')">Nova senha</button><button style="background:#b00020" data-n="${esc(a.full_name)}" onclick="excluir(this,'${a.id}')">Excluir</button></div>`).join('');
  const k=location.hash.slice(1);
  const lembrete='https://wa.me/?text='+encodeURIComponent('D’NAMYCO FC: confirme sua presença no próximo jogo pelo app: '+location.href.split('#')[0]);
- tela({elenco:['👥','Elenco',s4],mens:['🧾','Mensalidades',k==='mens'?await mensSec():''],fin:['💰',relatorioPendente()?'Financeiro 🔴 relatório':'Financeiro',k==='fin'?await finSec():''],chat:['💬','Chat',k==='chat'?await chatSec('Diretoria'):''],arte:['🎨','Artes',menuArtes(arteSec(ms)+extraArtes(el,feitos,ms))],aprovar:['✅','Aprovações',s1],novo:['➕','Novo jogo',s2],presencas:['📋','Presenças',`<div class="c"><a href="${lembrete}">📣 Enviar lembrete no WhatsApp</a></div>`+s3]})}
+ const est=await estDados();
+ tela({elenco:['👥','Elenco',s4],...(est?{estatuto:['✍️',est.s?'Estatuto':'Estatuto 🔴 assinar',k==='estatuto'?estSec(est,el.find(a=>a.profile_id===me.id))+await estLista(est,el):'']}:{}),mens:['🧾','Mensalidades',k==='mens'?await mensSec():''],fin:['💰',relatorioPendente()?'Financeiro 🔴 relatório':'Financeiro',k==='fin'?await finSec():''],chat:['💬','Chat',k==='chat'?await chatSec('Diretoria'):''],arte:['🎨','Artes',menuArtes(arteSec(ms)+extraArtes(el,feitos,ms))],aprovar:['✅','Aprovações',s1],novo:['➕','Novo jogo',s2],presencas:['📋','Presenças',`<div class="c"><a href="${lembrete}">📣 Enviar lembrete no WhatsApp</a></div>`+s3]})}
 window.ver=p=>run(async()=>{const d=ok(await db.storage.from('athlete-documents').createSignedUrl(p,60));location.assign(d.signedUrl)});
 window.decidir=(id,s)=>run(async()=>{const why=s==='rejected'?'Fale com a diretoria.':null;ok(await db.from('athletes').update({approval_status:s,rejection_reason:why,reviewed_at:new Date().toISOString(),reviewed_by:me.id}).eq('id',id));await admin()});
 window.novo=()=>run(async()=>{if(!v('adv')||!v('dt'))throw Error('informe adversário e data');const jogo={opponent:v('adv'),match_type:v('tipo')||'Amistoso',match_date:v('dt'),match_time:v('hr')||null,venue:v('loc')};
  if(editJ)ok(await db.from('matches').update(jogo).eq('id',editJ));else ok(await db.from('matches').insert({...jogo,created_by:me.id}));
  editJ=null;await admin()});
+let estAtual=null;
+async function estDados(){try{
+ const e=ok(await db.from('statutes').select('version,body').eq('active',true).order('version',{ascending:false}).limit(1).maybeSingle());if(!e)return estAtual=null;
+ e.s=ok(await db.from('statute_signatures').select('signer_name,signed_at,signature,guardian_name,guardian_relationship,guardian_signature').eq('version',e.version).eq('user_id',me.id).maybeSingle());return estAtual=e}catch(x){return estAtual=null}}
+const quando=d=>new Date(d).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
+const estTexto=b=>b.split('\n').map(l=>l.startsWith('# ')?`<h4 style="margin:18px 0 6px">${esc(l.slice(2))}</h4>`:`<p style="margin:0 0 10px">${esc(l).replace(/^(Art\. \d+º?|§ \d+º|Parágrafo único)/,'<b>$1</b>')}</p>`).join('');
+const menorDe18=d=>{const l=new Date();l.setFullYear(l.getFullYear()-18);return !!d&&new Date(d+'T00:00')>l};
+const imgAss=(u,n)=>`<img src="${esc(u)}" alt="Assinatura de ${esc(n)}" style="display:block;width:100%;max-width:280px;background:#fff;border:1px solid #d3deee;border-radius:8px;margin:6px 0">`;
+const quadro=(id,t)=>`<label>${t}</label><canvas id="${id}" width="600" height="200" data-n="0" style="display:block;width:100%;box-sizing:border-box;border:2px dashed #8fa9cc;border-radius:10px;background:#fff;margin-top:4px;touch-action:none"></canvas><button class="s" style="margin-top:6px;padding:8px 12px;font-size:14px" onclick="limpaQuadro('${id}')">Limpar e assinar de novo</button>`;
+const campo=(id,l,x,t='text')=>`<label>${l}<input id="${id}" type="${t}" value="${esc(x)}"></label>`;
+const caixa18=(id,t)=>`<label style="display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.35;margin-top:14px"><input type="checkbox" id="${id}" style="width:20px;height:20px;flex:none;margin:0">${t}</label>`;
+function estSec(e,a){const s=e.s,menor=menorDe18(a?.birth_date);
+ const texto=`<div class="c"><h3 style="margin:0">Estatuto Social</h3><p style="margin:4px 0 12px;font-size:14px">Versão ${e.version} · role para ler tudo</p><div tabindex="0" style="height:45vh;overflow:auto;background:#f4f7fc;border:1px solid #d3deee;border-radius:10px;padding:4px 14px;font-size:15px;line-height:1.5">${estTexto(e.body)}</div>`;
+ if(s)return texto+`<p><b>✅ Assinado por ${esc(s.signer_name)}</b><br>${quando(s.signed_at)}</p>${imgAss(s.signature,s.signer_name)}${s.guardian_name?`<p style="margin-bottom:0">Responsável: ${esc(s.guardian_name)} (${esc(s.guardian_relationship)})</p>${imgAss(s.guardian_signature,s.guardian_name)}`:''}</div>`;
+ setTimeout(ligaQuadros,50);
+ return texto+caixa18('eok','Li e aceito o Estatuto Social do D’NAMYCO FC.')+(a?.full_name?`<p>Assinando como <b>${esc(a.full_name)}</b></p>`:campo('enome','Seu nome completo',''))+quadro('qa','Assine com o dedo')
+ +(menor?`<h3>Autorização do responsável</h3><p>Como o atleta tem menos de 18 anos, o responsável legal também precisa assinar.</p>${campo('ern','Nome do responsável',a.guardian_full_name)}${campo('erp','Parentesco',a.guardian_relationship)}${campo('ert','Telefone',a.guardian_phone,'tel')}${caixa18('erok','Sou responsável legal pelo atleta, li o Estatuto Social e autorizo o aceite.')}${quadro('qr','Assinatura do responsável')}`:'')
+ +`<p><small>A assinatura fica guardada com nome, data, hora e versão do estatuto. Só você e a diretoria podem ver. Depois de confirmada, não pode ser trocada.</small></p><button id="ebtn" style="width:100%" onclick="assinarEst(${menor})">Confirmar assinatura</button></div>`}
+function ligaQuadros(){['qa','qr'].forEach(id=>{const c=$(id);if(!c||c.dataset.on)return;c.dataset.on=1;const x=c.getContext('2d');x.strokeStyle='#0b2a66';x.lineWidth=5;x.lineCap=x.lineJoin='round';let p=null;
+ const pos=e=>{const b=c.getBoundingClientRect();return[(e.clientX-b.left-c.clientLeft)*c.width/c.clientWidth,(e.clientY-b.top-c.clientTop)*c.height/c.clientHeight]};
+ c.onpointerdown=e=>{e.preventDefault();p=pos(e);try{c.setPointerCapture(e.pointerId)}catch(z){}};
+ c.onpointermove=e=>{if(!p)return;const q=pos(e);x.beginPath();x.moveTo(...p);x.lineTo(...q);x.stroke();c.dataset.n=+c.dataset.n+Math.hypot(q[0]-p[0],q[1]-p[1]);p=q};
+ c.onpointerup=c.onpointercancel=()=>{p=null}})}
+window.limpaQuadro=id=>{const c=$(id);c.getContext('2d').clearRect(0,0,c.width,c.height);c.dataset.n=0};
+window.assinarEst=menor=>run(async()=>{
+ if(!$('eok').checked)throw Error('leia o estatuto e marque Li e aceito');
+ if($('enome')&&v('enome').length<3)throw Error('digite seu nome completo');
+ if(+$('qa').dataset.n<150)throw Error('faça sua assinatura no quadro');
+ if(menor&&!(v('ern')&&v('erp')&&v('ert')))throw Error('preencha nome, parentesco e telefone do responsável');
+ if(menor&&!$('erok').checked)throw Error('o responsável precisa marcar a autorização');
+ if(menor&&+$('qr').dataset.n<150)throw Error('falta a assinatura do responsável');
+ const b=$('ebtn');b.disabled=true;b.textContent='Salvando…';
+ try{ok(await db.rpc('assinar_estatuto',{p_version:estAtual.version,p_nome:$('enome')?v('enome'):null,p_assinatura:$('qa').toDataURL('image/png'),p_resp_nome:menor?v('ern'):null,p_resp_parentesco:menor?v('erp'):null,p_resp_telefone:menor?v('ert'):null,p_resp_assinatura:menor?$('qr').toDataURL('image/png'):null}))}
+ catch(e){b.disabled=false;b.textContent='Confirmar assinatura';throw e}
+ await start();say('Estatuto assinado. Obrigado!')});
+async function estLista(e,el){
+ const ss=ok(await db.from('statute_signatures').select('*').eq('version',e.version)),ds=ok(await db.from('profiles').select('id,full_name').eq('role','admin'));
+ const at=el.filter(a=>a.active&&a.approval_status==='approved');
+ const g=[...ds.map(d=>({id:d.id,t:'Diretoria',a:el.find(a=>a.profile_id===d.id),n:d.full_name})),...at.filter(a=>!ds.some(d=>d.id===a.profile_id)).map(a=>({id:a.profile_id,t:'Atleta',a,n:a.full_name}))]
+  .map(x=>{const s=ss.find(y=>y.user_id===x.id);return{...x,s,n:s?.signer_name||x.a?.full_name||x.n||'Diretor(a) sem nome no cadastro',menor:menorDe18(x.a?.birth_date)}});
+ const falta=g.filter(x=>!x.s),zap='https://wa.me/?text='+encodeURIComponent('D’NAMYCO FC: falta assinar o Estatuto Social no app. Abra, toque em Estatuto, leia e assine: '+location.href.split('#')[0]+'\n\nAinda faltam: '+falta.map(x=>x.n).join(', '));
+ return `<div class="c"><h3 style="margin:0">Assinaturas do Estatuto</h3><p style="margin:6px 0 0">Versão ${e.version} · <b>${g.length-falta.length} de ${g.length}</b> já assinaram</p>${falta.length?`<p><a href="${zap}">📣 Cobrar quem falta no WhatsApp</a></p>`:''}</div>`
+ +g.sort((a,b)=>!!a.s-!!b.s||a.n.localeCompare(b.n)).map(x=>`<div class="c" style="margin-bottom:8px;padding:12px 16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><div><b>${esc(x.n)}</b><br><small>${x.t}${x.menor?' · menor de idade':''}<br>${x.s?'Assinado em '+quando(x.s.signed_at):x.id?'Ainda não assinou':'Sem conta no app'}</small></div><span style="background:${x.s?'#e2f5e8;color:#146c36':'#fdeaea;color:#b00020'};font-weight:700;font-size:13px;padding:6px 10px;border-radius:20px">${x.s?'Assinado':'Falta'}</span></div>${x.s?`<details style="margin-top:8px"><summary style="color:#024793;font-weight:700">Ver assinatura</summary>${imgAss(x.s.signature,x.n)}${x.s.guardian_name?`<small>Responsável: ${esc(x.s.guardian_name)} (${esc(x.s.guardian_relationship)}) · ${esc(x.s.guardian_phone)}</small>${imgAss(x.s.guardian_signature,x.s.guardian_name)}`:''}</details>`:''}</div>`).join('')}
 run(start);
 </script></body></html>
